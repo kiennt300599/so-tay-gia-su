@@ -1,0 +1,3477 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Sổ Tay Gia Sư — Quản Lý Lịch Dạy & Báo Cáo Học Phí</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:ital,wght@0,400;0,500;0,600;0,700;0,800;1,400&display=swap" rel="stylesheet" />
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js" defer></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js" defer></script>
+  <style>
+    :root {
+      --bg-page: #f0f6ff;
+      --bg-surface: #ffffff;
+      --bg-subtle: #e6f0fd;
+      --border: #cfe0f5;
+      --text-main: #0f172a;
+      --text-muted: #475569;
+      --primary: #1d4ed8;
+      --primary-dark: #1e3a8a;
+      --primary-light: #dbeafe;
+      --success: #059669;
+      --success-bg: #d1fae5;
+      --warning: #d97706;
+      --warning-bg: #fef3c7;
+      --danger: #dc2626;
+      --danger-bg: #fee2e2;
+      --radius-sm: 8px;
+      --radius-md: 12px;
+      --radius-lg: 18px;
+      --shadow-sm: 0 2px 8px rgba(15, 23, 42, 0.05);
+      --shadow-md: 0 8px 24px rgba(29, 78, 216, 0.08);
+      --report-accent: #1e3a8a;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: 'Be Vietnam Pro', -apple-system, BlinkMacSystemFont, sans-serif;
+      background: var(--bg-page);
+      color: var(--text-main);
+      line-height: 1.5;
+      min-height: 100vh;
+    }
+    button, input, select, textarea {
+      font-family: inherit;
+      font-size: 0.95rem;
+    }
+    button { cursor: pointer; }
+
+    /* Buttons */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 10px 18px;
+      border-radius: var(--radius-sm);
+      border: 1px solid transparent;
+      font-weight: 600;
+      transition: all 0.15s ease;
+      white-space: nowrap;
+    }
+    .btn:disabled { opacity: 0.55; cursor: not-allowed; }
+    .btn-lg { padding: 14px 24px; font-size: 1.05rem; border-radius: var(--radius-md); }
+    .btn-sm { padding: 6px 12px; font-size: 0.85rem; }
+    .btn-primary { background: var(--primary); color: #fff; }
+    .btn-primary:hover:not(:disabled) { background: var(--primary-dark); }
+    .btn-secondary { background: #fff; color: var(--text-main); border-color: var(--border); }
+    .btn-secondary:hover:not(:disabled) { background: var(--bg-subtle); }
+    .btn-success { background: var(--success); color: #fff; }
+    .btn-success:hover:not(:disabled) { filter: brightness(0.92); }
+    .btn-warning { background: var(--warning-bg); color: #92400e; border-color: #fde68a; }
+    .btn-danger { background: var(--danger-bg); color: var(--danger); border-color: #fecaca; }
+    .btn-danger:hover:not(:disabled) { background: var(--danger); color: #fff; }
+
+    /* Welcome Screen */
+    .welcome-overlay {
+      position: fixed;
+      inset: 0;
+      background: linear-gradient(135deg, #e0edff 0%, #f5f9ff 60%, #dbeafe 100%);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      z-index: 1000;
+    }
+    .welcome-card {
+      background: #fff;
+      max-width: 600px;
+      width: 100%;
+      padding: 40px 36px;
+      border-radius: 24px;
+      box-shadow: 0 20px 50px rgba(30, 58, 138, 0.12);
+      border: 1px solid var(--border);
+      text-align: center;
+    }
+    .welcome-icon {
+      width: 68px;
+      height: 68px;
+      margin: 0 auto 18px;
+      background: var(--primary-light);
+      color: var(--primary);
+      border-radius: 20px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .welcome-card h1 { font-size: 1.75rem; color: var(--primary-dark); margin-bottom: 10px; }
+    .welcome-card p { color: var(--text-muted); margin-bottom: 24px; }
+    .welcome-actions { display: flex; flex-direction: column; gap: 12px; }
+    .welcome-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    .browser-alert {
+      background: var(--warning-bg);
+      border: 1px solid #fcd34d;
+      color: #78350f;
+      padding: 14px 16px;
+      border-radius: var(--radius-md);
+      font-size: 0.9rem;
+      text-align: left;
+      margin-bottom: 20px;
+    }
+
+    /* Top Bar */
+    .topbar {
+      background: #fff;
+      border-bottom: 1px solid var(--border);
+      padding: 12px 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      flex-wrap: wrap;
+      position: sticky;
+      top: 0;
+      z-index: 100;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 800;
+      font-size: 1.15rem;
+      color: var(--primary-dark);
+    }
+    .brand-badge {
+      background: var(--primary);
+      color: #fff;
+      width: 36px;
+      height: 36px;
+      border-radius: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .file-status-bar {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .file-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      background: var(--bg-page);
+      border: 1px solid var(--border);
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 0.85rem;
+      font-weight: 500;
+    }
+    .status-dot { width: 9px; height: 9px; border-radius: 50%; background: var(--success); }
+    .status-dot.saving { background: var(--warning); animation: pulse 1s infinite; }
+    .status-dot.error { background: var(--danger); }
+    @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.35; } }
+
+    /* Navigation Tabs */
+    .nav-bar {
+      background: #fff;
+      border-bottom: 1px solid var(--border);
+      padding: 0 24px;
+      display: flex;
+      gap: 6px;
+      overflow-x: auto;
+    }
+    .nav-tab {
+      padding: 14px 18px;
+      background: none;
+      border: none;
+      border-bottom: 3px solid transparent;
+      color: var(--text-muted);
+      font-weight: 600;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      white-space: nowrap;
+    }
+    .nav-tab:hover { color: var(--primary); }
+    .nav-tab.active {
+      color: var(--primary);
+      border-bottom-color: var(--primary);
+      background: linear-gradient(to top, rgba(219, 234, 254, 0.45), transparent);
+    }
+
+    /* Main Layout */
+    .container {
+      max-width: 1280px;
+      margin: 0 auto;
+      padding: 24px;
+    }
+    .page-section { display: none; }
+    .page-section.active { display: block; }
+    .page-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      flex-wrap: wrap;
+      margin-bottom: 20px;
+    }
+    .page-title { font-size: 1.45rem; font-weight: 800; color: var(--primary-dark); }
+
+    /* Cards & Grids */
+    .card {
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 20px;
+      box-shadow: var(--shadow-sm);
+    }
+    .card-title {
+      font-size: 1.05rem;
+      font-weight: 700;
+      color: var(--primary-dark);
+      margin-bottom: 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 16px;
+      margin-bottom: 22px;
+    }
+    .kpi-card {
+      background: #fff;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 18px 20px;
+      box-shadow: var(--shadow-sm);
+    }
+    .kpi-label { font-size: 0.88rem; color: var(--text-muted); font-weight: 600; margin-bottom: 6px; }
+    .kpi-value { font-size: 1.55rem; font-weight: 800; color: var(--primary-dark); }
+    .kpi-sub { font-size: 0.82rem; color: var(--text-muted); margin-top: 4px; }
+
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+    @media (max-width: 900px) { .grid-2 { grid-template-columns: 1fr; } }
+
+    /* Badges */
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      padding: 3px 10px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 700;
+    }
+    .badge-taught { background: var(--success-bg); color: #065f46; }
+    .badge-makeup { background: #e0e7ff; color: #3730a3; }
+    .badge-absent { background: var(--warning-bg); color: #92400e; }
+    .badge-cancelled { background: #f1f5f9; color: #475569; }
+    .badge-unpaid { background: var(--danger-bg); color: #991b1b; }
+    .badge-partial { background: var(--warning-bg); color: #92400e; }
+    .badge-paid { background: var(--success-bg); color: #065f46; }
+
+    /* Tables */
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.92rem; }
+    th, td {
+      padding: 12px 14px;
+      text-align: left;
+      border-bottom: 1px solid var(--border);
+      vertical-align: middle;
+    }
+    th {
+      background: var(--bg-subtle);
+      color: var(--primary-dark);
+      font-weight: 700;
+      white-space: nowrap;
+    }
+    tr:hover td { background: #f8fbff; }
+    .text-right { text-align: right; }
+    .text-center { text-align: center; }
+
+    /* Forms */
+    .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+    @media (max-width: 640px) { .form-grid { grid-template-columns: 1fr; } }
+    .form-group { display: flex; flex-direction: column; gap: 6px; margin-bottom: 12px; }
+    .form-group.full { grid-column: 1 / -1; }
+    label { font-size: 0.88rem; font-weight: 600; color: var(--text-main); }
+    input[type="text"], input[type="number"], input[type="date"], input[type="time"], input[type="month"], select, textarea {
+      width: 100%;
+      padding: 10px 12px;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      background: #fff;
+      color: var(--text-main);
+    }
+    input:focus, select:focus, textarea:focus {
+      outline: none;
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px rgba(29, 78, 216, 0.14);
+    }
+
+    /* Calendar Grid */
+    .cal-toolbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-bottom: 16px;
+    }
+    .week-grid {
+      display: grid;
+      grid-template-columns: repeat(7, minmax(145px, 1fr));
+      gap: 10px;
+      overflow-x: auto;
+    }
+    .day-col {
+      background: #fff;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      min-height: 290px;
+      display: flex;
+      flex-direction: column;
+    }
+    .day-col.today { border: 2px solid var(--primary); background: #f8fbff; }
+    .day-col-head {
+      padding: 10px;
+      border-bottom: 1px solid var(--border);
+      text-align: center;
+      background: var(--bg-subtle);
+      border-radius: 10px 10px 0 0;
+    }
+    .day-col.today .day-col-head { background: var(--primary); color: #fff; }
+    .day-col-body { padding: 8px; display: flex; flex-direction: column; gap: 8px; flex: 1; }
+    .session-chip {
+      padding: 8px 10px;
+      border-radius: 8px;
+      border-left: 4px solid var(--primary);
+      background: #f1f7ff;
+      font-size: 0.82rem;
+      cursor: pointer;
+      transition: transform 0.1s;
+    }
+    .session-chip:hover { transform: translateY(-1px); box-shadow: var(--shadow-sm); }
+    .session-chip.taught { border-left-color: var(--success); background: #ecfdf5; }
+    .session-chip.makeup { border-left-color: #4f46e5; background: #eef2ff; }
+    .session-chip.absent_excused { border-left-color: var(--warning); background: #fffbeb; }
+    .session-chip.cancelled { border-left-color: #94a3b8; background: #f8fafc; opacity: 0.72; text-decoration: line-through; }
+    .session-chip.conflict { outline: 2px solid var(--danger); }
+
+    .month-grid {
+      display: grid;
+      grid-template-columns: repeat(7, minmax(110px, 1fr));
+      gap: 6px;
+      overflow-x: auto;
+    }
+    .month-cell {
+      background: #fff;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      min-height: 110px;
+      padding: 6px;
+    }
+    .month-cell.other-month { background: #f8fafc; opacity: 0.55; }
+    .month-cell.today { border: 2px solid var(--primary); }
+
+    /* Modal */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.5);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 900;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal-box {
+      background: #fff;
+      border-radius: var(--radius-lg);
+      max-width: 600px;
+      width: 100%;
+      max-height: 92vh;
+      overflow-y: auto;
+      padding: 24px;
+      box-shadow: 0 24px 60px rgba(15, 23, 42, 0.25);
+    }
+    .modal-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 16px;
+      padding-bottom: 12px;
+      border-bottom: 1px solid var(--border);
+    }
+    .modal-foot {
+      display: flex;
+      justify-content: flex-end;
+      gap: 10px;
+      margin-top: 18px;
+      padding-top: 14px;
+      border-top: 1px solid var(--border);
+    }
+
+    /* Toast */
+    .toast-box {
+      position: fixed;
+      bottom: 22px;
+      right: 22px;
+      background: #0f172a;
+      color: #fff;
+      padding: 12px 20px;
+      border-radius: 10px;
+      font-weight: 500;
+      box-shadow: 0 10px 25px rgba(0,0,0,0.2);
+      z-index: 1500;
+      opacity: 0;
+      transform: translateY(12px);
+      pointer-events: none;
+      transition: all 0.2s ease;
+    }
+    .toast-box.show { opacity: 1; transform: translateY(0); }
+
+    /* Report Workspace */
+    .report-layout {
+      display: grid;
+      grid-template-columns: 380px 1fr;
+      gap: 24px;
+      align-items: start;
+    }
+    @media (max-width: 1180px) {
+      .report-layout { grid-template-columns: 1fr; }
+    }
+    .report-preview-scroll {
+      overflow-x: auto;
+      padding-bottom: 12px;
+    }
+
+    /* THE 830PX REPORT CARD (Designed for crisp PNG export) */
+    #reportCaptureArea {
+      width: 830px;
+      min-width: 830px;
+      background: linear-gradient(165deg, #eef6ff 0%, #f8fbff 48%, #e3effd 100%);
+      border: 1px solid #c7ddf8;
+      border-radius: 22px;
+      padding: 30px 34px;
+      color: #0f172a;
+      box-shadow: 0 12px 35px rgba(30, 58, 138, 0.1);
+      position: relative;
+    }
+    .rc-top-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-weight: 700;
+      font-size: 15px;
+      color: var(--report-accent);
+      margin-bottom: 14px;
+    }
+    .rc-title-row {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      margin-bottom: 20px;
+    }
+    .rc-title-line {
+      flex: 1;
+      height: 2px;
+      background: linear-gradient(90deg, transparent, var(--report-accent), transparent);
+      opacity: 0.45;
+    }
+    .rc-title-text {
+      font-size: 27px;
+      font-weight: 800;
+      letter-spacing: 0.5px;
+      color: var(--report-accent);
+      text-transform: uppercase;
+      white-space: nowrap;
+    }
+    .rc-card {
+      background: #ffffff;
+      border: 1px solid #d4e4f7;
+      border-radius: 16px;
+      padding: 18px 20px;
+      box-shadow: 0 4px 14px rgba(30, 58, 138, 0.04);
+    }
+    .rc-info-grid {
+      display: grid;
+      grid-template-columns: 1.45fr 0.85fr 0.85fr 0.85fr;
+      gap: 12px;
+      padding-bottom: 14px;
+      border-bottom: 1px dashed #cbdcf2;
+      margin-bottom: 12px;
+    }
+    .rc-info-item {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .rc-icon-circle {
+      width: 36px;
+      height: 36px;
+      border-radius: 10px;
+      background: #ebf3fe;
+      color: var(--report-accent);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+    .rc-info-label { font-size: 12px; color: #64748b; font-weight: 600; }
+    .rc-info-val { font-size: 15px; font-weight: 800; color: #0f172a; }
+    .rc-days-line {
+      font-size: 14px;
+      color: #1e293b;
+      line-height: 1.5;
+    }
+    .rc-days-line strong { color: var(--report-accent); }
+
+    .rc-body-cols {
+      display: grid;
+      grid-template-columns: 1.28fr 0.92fr;
+      gap: 18px;
+      margin-top: 18px;
+    }
+    .rc-col-stack { display: flex; flex-direction: column; gap: 16px; }
+    .rc-section-head {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 15px;
+      font-weight: 800;
+      color: var(--report-accent);
+      text-transform: uppercase;
+      letter-spacing: 0.3px;
+      margin-bottom: 10px;
+      padding-bottom: 8px;
+      border-bottom: 1px solid #e6effb;
+    }
+    .rc-comment-body {
+      font-size: 14px;
+      line-height: 1.62;
+      color: #1e293b;
+      white-space: pre-line;
+    }
+    .rc-comment-heading {
+      font-weight: 700;
+      color: var(--report-accent);
+      margin-top: 6px;
+    }
+    .rc-roadmap-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      font-size: 14px;
+    }
+    .rc-roadmap-item strong { color: var(--report-accent); }
+    .rc-roadmap-footer {
+      margin-top: 10px;
+      padding-top: 8px;
+      border-top: 1px dashed #d4e4f7;
+      font-size: 13.5px;
+      font-weight: 600;
+      color: #334155;
+      font-style: italic;
+    }
+    .rc-fee-box {
+      background: linear-gradient(135deg, #eff6ff 0%, #dbeafe 100%);
+      border: 1.5px solid #bfdbfe;
+      border-radius: 14px;
+      padding: 14px 16px;
+      text-align: center;
+      margin-bottom: 14px;
+    }
+    .rc-fee-label {
+      font-size: 12.5px;
+      font-weight: 800;
+      letter-spacing: 0.6px;
+      color: var(--report-accent);
+      text-transform: uppercase;
+    }
+    .rc-fee-amount {
+      font-size: 28px;
+      font-weight: 800;
+      color: var(--report-accent);
+      margin-top: 4px;
+    }
+    .rc-fee-sub {
+      font-size: 12.5px;
+      color: #334155;
+      margin-top: 4px;
+      font-weight: 600;
+    }
+    .rc-qr-box {
+      text-align: center;
+      padding: 10px;
+      border: 1px solid #e2ecf9;
+      border-radius: 12px;
+      background: #fafcff;
+      margin-bottom: 14px;
+    }
+    .rc-qr-box img {
+      width: 175px;
+      height: 175px;
+      object-fit: contain;
+      border-radius: 8px;
+      display: block;
+      margin: 0 auto 8px;
+      background: #fff;
+    }
+    .rc-bank-info {
+      font-size: 13px;
+      line-height: 1.45;
+      color: #1e293b;
+    }
+    .rc-bank-info .acc-num {
+      font-size: 15px;
+      font-weight: 800;
+      color: var(--report-accent);
+      letter-spacing: 0.4px;
+    }
+    .rc-schedule-box {
+      background: #f5f9ff;
+      border: 1px solid #d4e4f7;
+      border-radius: 12px;
+      padding: 12px 14px;
+    }
+    .rc-schedule-title {
+      font-size: 13px;
+      font-weight: 800;
+      color: var(--report-accent);
+      margin-bottom: 6px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .rc-schedule-text {
+      font-size: 13.5px;
+      color: #1e293b;
+      white-space: pre-line;
+      line-height: 1.5;
+    }
+    .rc-bottom-note {
+      margin-top: 18px;
+      text-align: center;
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--report-accent);
+      background: rgba(255, 255, 255, 0.78);
+      padding: 10px 16px;
+      border-radius: 12px;
+      border: 1px solid #d4e4f7;
+    }
+
+    .weekday-checks {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+    .weekday-checks label {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 6px 10px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      cursor: pointer;
+      background: #f8fafc;
+      font-size: 0.85rem;
+    }
+
+    /* Print Styles */
+    @media print {
+      body * { visibility: hidden !important; }
+      body.printing-report #reportCaptureArea,
+      body.printing-report #reportCaptureArea * {
+        visibility: visible !important;
+      }
+      body.printing-report #reportCaptureArea {
+        position: fixed;
+        left: 0;
+        top: 0;
+        box-shadow: none !important;
+        margin: 0 !important;
+      }
+      body.printing-ledger #ledgerPrintArea,
+      body.printing-ledger #ledgerPrintArea * {
+        visibility: visible !important;
+      }
+      body.printing-ledger #ledgerPrintArea {
+        position: fixed;
+        left: 0;
+        top: 0;
+        width: 100%;
+        background: #fff;
+        padding: 16px;
+      }
+      .no-print { display: none !important; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- WELCOME / FILE CONNECTION OVERLAY -->
+  <div id="welcomeOverlay" class="welcome-overlay">
+    <div class="welcome-card">
+      <div class="welcome-icon">
+        <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"/></svg>
+      </div>
+      <h1>Sổ Tay Gia Sư</h1>
+      <p>Quản lý lịch dạy, tính tiền công và xuất ảnh báo cáo học phí gửi phụ huynh. Toàn bộ dữ liệu được lưu trực tiếp vào file <strong>.json</strong> trên máy tính của bạn.</p>
+
+      <div id="browserSupportNotice" class="browser-alert" style="display:none;"></div>
+
+      <div id="fsApiControls" class="welcome-actions">
+        <button id="btnResumeLastFile" class="btn btn-primary btn-lg" style="display:none;">
+          Tiếp tục với file <span id="lastFileNameText"></span>
+        </button>
+        <div class="welcome-row">
+          <button id="btnOpenExistingFile" class="btn btn-primary btn-lg">
+            Mở file dữ liệu có sẵn
+          </button>
+          <button id="btnCreateNewFile" class="btn btn-secondary btn-lg">
+            Tạo file mới
+          </button>
+        </div>
+        <p style="font-size:0.83rem; margin: 4px 0 0; color:#64748b;">
+          File mới tạo sẽ đi kèm sẵn 3 học sinh mẫu để bạn trải nghiệm ngay (có nút xóa dữ liệu mẫu bất cứ lúc nào).
+        </p>
+      </div>
+
+      <div id="fallbackControls" class="welcome-actions" style="display:none;">
+        <button id="btnStartFallbackSample" class="btn btn-primary btn-lg">
+          Bắt đầu với dữ liệu mẫu (Chế độ dự phòng)
+        </button>
+        <label class="btn btn-secondary btn-lg" style="margin:0;">
+          Nhập file .json từ máy
+          <input type="file" id="fallbackFileInputWelcome" accept=".json,application/json" style="display:none;" />
+        </label>
+      </div>
+    </div>
+  </div>
+
+  <!-- CONFLICT RESOLUTION MODAL -->
+  <div id="conflictModal" class="modal-backdrop">
+    <div class="modal-box" style="max-width:480px;">
+      <div class="modal-head">
+        <h3 style="color:var(--warning); font-size:1.15rem;">Phát hiện file bị sửa từ bên ngoài</h3>
+      </div>
+      <p style="margin-bottom:18px; color:var(--text-muted);">
+        File dữ liệu trên ổ đĩa đã thay đổi kể từ lần đọc gần nhất (có thể do đồng bộ Google Drive/OneDrive hoặc chỉnh sửa ở cửa sổ khác). Bạn muốn xử lý thế nào?
+      </p>
+      <div style="display:flex; flex-direction:column; gap:10px;">
+        <button id="btnConflictReload" class="btn btn-primary btn-lg">Tải lại từ file (Giữ bản mới trên ổ đĩa)</button>
+        <button id="btnConflictOverwrite" class="btn btn-warning btn-lg">Ghi đè bằng dữ liệu hiện tại trên màn hình</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- TOP HEADER -->
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-badge">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>
+      </div>
+      <span>Sổ Tay Gia Sư</span>
+    </div>
+
+    <div class="file-status-bar">
+      <div class="file-pill" title="Trạng thái lưu file JSON">
+        <span id="saveStatusDot" class="status-dot"></span>
+        <strong id="activeFileName">Chưa mở file</strong>
+        <span id="saveStatusText" style="color:var(--text-muted);">Sẵn sàng</span>
+        <button id="btnRetrySave" class="btn btn-danger btn-sm" style="display:none; padding:2px 8px;">Thử lại</button>
+      </div>
+
+      <button id="btnClearSampleTop" class="btn btn-warning btn-sm" style="display:none;" onclick="clearSampleData()">
+        Xóa dữ liệu mẫu
+      </button>
+
+      <button id="btnSwitchFile" class="btn btn-secondary btn-sm" onclick="openWelcomeSwitcher()">
+        Đổi / Tạo file
+      </button>
+
+      <button id="btnDownloadBackup" class="btn btn-secondary btn-sm" onclick="downloadBackupJson()">
+        Tải bản sao lưu
+      </button>
+    </div>
+  </header>
+
+  <!-- NAVIGATION -->
+  <nav class="nav-bar">
+    <button class="nav-tab active" data-tab="dashboard">Tổng quan</button>
+    <button class="nav-tab" data-tab="schedule">Lịch dạy</button>
+    <button class="nav-tab" data-tab="students">Học sinh</button>
+    <button class="nav-tab" data-tab="tuition">Tính tiền & Thanh toán</button>
+    <button class="nav-tab" data-tab="report">Báo cáo học phí (PNG)</button>
+    <button class="nav-tab" data-tab="settings">Cài đặt</button>
+  </nav>
+
+  <!-- MAIN CONTENT -->
+  <main class="container">
+
+    <!-- 1. DASHBOARD -->
+    <section id="tab-dashboard" class="page-section active">
+      <div class="page-header">
+        <div>
+          <h2 class="page-title">Tổng quan tháng <span id="dashCurrentMonthLabel"></span></h2>
+          <p style="color:var(--text-muted); font-size:0.9rem;">Theo dõi nhanh lịch dạy sắp tới và tình hình học phí tháng hiện tại.</p>
+        </div>
+        <button class="btn btn-primary" onclick="openSessionModal()">+ Thêm buổi dạy</button>
+      </div>
+
+      <div class="kpi-grid" id="dashKpiGrid"></div>
+
+      <div class="grid-2" style="margin-bottom:20px;">
+        <div class="card">
+          <div class="card-title">
+            <span>Lịch dạy Hôm nay & Ngày mai</span>
+            <button class="btn btn-secondary btn-sm" onclick="switchTab('schedule')">Xem toàn bộ lịch</button>
+          </div>
+          <div id="dashUpcomingList"></div>
+        </div>
+
+        <div class="card">
+          <div class="card-title">
+            <span>Học sinh còn nợ học phí</span>
+            <button class="btn btn-secondary btn-sm" onclick="switchTab('tuition')">Quản lý thu phí</button>
+          </div>
+          <div id="dashDebtList"></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">
+          <span>Biểu đồ thu nhập 6 tháng gần nhất</span>
+          <span style="font-size:0.83rem; font-weight:500; color:var(--text-muted);">Cột xanh đậm: Dự kiến | Cột xanh ngọc: Đã nhận</span>
+        </div>
+        <div style="width:100%; height:260px;">
+          <canvas id="revenueChartCanvas" style="width:100%; height:100%;"></canvas>
+        </div>
+      </div>
+    </section>
+
+    <!-- 2. SCHEDULE -->
+    <section id="tab-schedule" class="page-section">
+      <div class="page-header">
+        <h2 class="page-title">Lịch dạy</h2>
+        <div style="display:flex; gap:10px; flex-wrap:wrap;">
+          <select id="schedStudentFilter" style="width:auto;" onchange="renderSchedule()">
+            <option value="all">Tất cả học sinh</option>
+          </select>
+          <div style="display:inline-flex; border:1px solid var(--border); border-radius:8px; overflow:hidden; background:#fff;">
+            <button id="btnViewWeek" class="btn btn-sm btn-primary" style="border-radius:0;" onclick="setScheduleView('week')">Theo Tuần</button>
+            <button id="btnViewMonth" class="btn btn-sm btn-secondary" style="border-radius:0; border:none;" onclick="setScheduleView('month')">Theo Tháng</button>
+          </div>
+          <button class="btn btn-primary" onclick="openSessionModal()">+ Thêm buổi dạy</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="cal-toolbar">
+          <div style="display:flex; gap:8px; align-items:center;">
+            <button class="btn btn-secondary btn-sm" onclick="navigateSchedule(-1)">&larr; Trước</button>
+            <button class="btn btn-secondary btn-sm" onclick="navigateSchedule(0)">Hôm nay</button>
+            <button class="btn btn-secondary btn-sm" onclick="navigateSchedule(1)">Tiếp &rarr;</button>
+          </div>
+          <strong id="schedPeriodLabel" style="font-size:1.1rem; color:var(--primary-dark);"></strong>
+          <div style="display:flex; gap:8px; flex-wrap:wrap; font-size:0.8rem;">
+            <span class="badge badge-taught">Đã dạy</span>
+            <span class="badge badge-makeup">Dạy bù</span>
+            <span class="badge badge-absent">HS nghỉ</span>
+            <span class="badge badge-cancelled">Hủy</span>
+          </div>
+        </div>
+        <div id="scheduleConflictBanner" class="browser-alert" style="display:none; margin-bottom:14px;"></div>
+        <div id="scheduleContainer"></div>
+      </div>
+    </section>
+
+    <!-- 3. STUDENTS -->
+    <section id="tab-students" class="page-section">
+      <div class="page-header">
+        <h2 class="page-title">Danh sách học sinh</h2>
+        <div style="display:flex; gap:10px; flex-wrap:wrap;">
+          <input type="text" id="studentSearchInput" placeholder="Tìm tên học sinh, lớp, môn..." style="width:240px;" oninput="renderStudents()" />
+          <select id="studentStatusFilter" style="width:auto;" onchange="renderStudents()">
+            <option value="all">Tất cả trạng thái</option>
+            <option value="active">Đang học</option>
+            <option value="paused">Tạm nghỉ</option>
+          </select>
+          <button class="btn btn-primary" onclick="openStudentModal()">+ Thêm học sinh</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Họ và tên</th>
+                <th>Lớp / Môn</th>
+                <th>SĐT Phụ huynh</th>
+                <th>Cách tính & Học phí</th>
+                <th>Trạng thái</th>
+                <th>Ghi chú</th>
+                <th class="text-right">Thao tác</th>
+              </tr>
+            </thead>
+            <tbody id="studentsTableBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- 4. TUITION & PAYMENTS -->
+    <section id="tab-tuition" class="page-section">
+      <div class="page-header">
+        <div style="display:flex; align-items:center; gap:12px; flex-wrap:wrap;">
+          <h2 class="page-title">Tính tiền công & Thanh toán</h2>
+          <input type="month" id="tuitionMonthInput" style="width:auto; font-weight:700;" onchange="renderTuition()" />
+        </div>
+        <button class="btn btn-secondary" onclick="printMonthlyLedger()">In / Xuất bảng kê tháng</button>
+      </div>
+
+      <div class="kpi-grid" id="tuitionKpiGrid"></div>
+
+      <div id="ledgerPrintArea" class="card">
+        <div class="card-title">
+          <span>Bảng tổng hợp học phí tháng <span id="ledgerMonthTitle"></span></span>
+          <span class="no-print" style="font-size:0.83rem; font-weight:500; color:var(--text-muted);">Chỉ tính các buổi "Đã dạy" và "Dạy bù"</span>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Học sinh</th>
+                <th>Đơn giá</th>
+                <th class="text-center">Buổi / Giờ</th>
+                <th class="text-right">Tiền học</th>
+                <th class="text-right">Điều chỉnh</th>
+                <th class="text-right">Tổng phải đóng</th>
+                <th class="text-right">Đã nhận</th>
+                <th class="text-right">Còn nợ</th>
+                <th>Trạng thái</th>
+                <th class="text-right no-print">Thao tác</th>
+              </tr>
+            </thead>
+            <tbody id="tuitionTableBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- 5. REPORT CARD GENERATOR -->
+    <section id="tab-report" class="page-section">
+      <div class="page-header">
+        <h2 class="page-title">Tạo báo cáo học phí & nhận xét gửi phụ huynh</h2>
+        <div style="display:flex; gap:10px; flex-wrap:wrap;">
+          <button id="btnBatchZip" class="btn btn-secondary" onclick="exportBatchReportsZip()">
+            Tạo báo cáo hàng loạt (ZIP)
+          </button>
+          <button class="btn btn-secondary" onclick="copyReportZaloText()">
+            Sao chép tin nhắn Zalo
+          </button>
+          <button class="btn btn-secondary" onclick="printSingleReport()">
+            In / Lưu PDF
+          </button>
+          <button id="btnDownloadPng" class="btn btn-primary" onclick="downloadReportPng()">
+            Tải ảnh PNG
+          </button>
+        </div>
+      </div>
+
+      <div class="report-layout">
+        <!-- LEFT EDITOR -->
+        <div class="card" style="display:flex; flex-direction:column; gap:12px;">
+          <div class="form-grid">
+            <div class="form-group" style="margin:0;">
+              <label>Chọn học sinh</label>
+              <select id="reportStudentSelect" onchange="onReportTargetChange()"></select>
+            </div>
+            <div class="form-group" style="margin:0;">
+              <label>Tháng báo cáo</label>
+              <input type="month" id="reportMonthInput" onchange="onReportTargetChange()" />
+            </div>
+          </div>
+
+          <div class="form-group" style="margin:0;">
+            <div style="display:flex; justify-content:space-between; align-items:center;">
+              <label>Nhận xét học tập</label>
+              <button type="button" class="btn btn-secondary btn-sm" style="padding:3px 8px; font-size:0.78rem;" onclick="copyPrevMonthComment()">
+                Chép từ tháng trước
+              </button>
+            </div>
+            <textarea id="repCommentInput" rows="7" placeholder="Đại số:&#10;+ Nắm vững kiến thức cơ bản...&#10;Hình học:&#10;+ Biết cách phân tích đề bài..." oninput="saveAndRenderReport()"></textarea>
+          </div>
+
+          <div class="form-group" style="margin:0;">
+            <div style="display:flex; justify-content:space-between; align-items:center;">
+              <label>Lộ trình sắp tới</label>
+              <div style="display:flex; gap:6px;">
+                <button type="button" class="btn btn-secondary btn-sm" style="padding:3px 8px; font-size:0.78rem;" onclick="copyPrevMonthRoadmap()">
+                  Chép từ tháng trước
+                </button>
+                <button type="button" class="btn btn-primary btn-sm" style="padding:3px 8px; font-size:0.78rem;" onclick="addRoadmapRow()">
+                  + Thêm dòng
+                </button>
+              </div>
+            </div>
+            <div id="roadmapEditorList" style="display:flex; flex-direction:column; gap:8px; margin-top:4px;"></div>
+            <input type="text" id="repRoadmapFooterInput" placeholder="Dòng kết luận cuối lộ trình (tùy chọn)..." style="margin-top:6px;" oninput="saveAndRenderReport()" />
+          </div>
+
+          <div class="form-group" style="margin:0;">
+            <label>Lịch học cố định hằng tuần</label>
+            <textarea id="repFixedScheduleInput" rows="2" placeholder="VD: Chiều thứ 4: 17h - 19h (Hình)" oninput="saveAndRenderReport()"></textarea>
+          </div>
+
+          <div class="form-group" style="margin:0;">
+            <label>Câu nhắn nhủ cuối báo cáo</label>
+            <input type="text" id="repFooterNoteInput" oninput="saveAndRenderReport()" />
+          </div>
+        </div>
+
+        <!-- RIGHT LIVE PREVIEW (830px CARD) -->
+        <div class="report-preview-scroll">
+          <div id="reportCaptureArea">
+            <!-- 1. Top Bar -->
+            <div class="rc-top-bar">
+              <span id="rcTeacherName">GV. Nguyễn Minh Anh</span>
+              <span id="rcTeacherPhone">SĐT. 0912 345 678</span>
+            </div>
+
+            <!-- 2. Title with Side Lines -->
+            <div class="rc-title-row">
+              <div class="rc-title-line"></div>
+              <div class="rc-title-text" id="rcMainTitle">HỌC PHÍ THÁNG 11/2026</div>
+              <div class="rc-title-line"></div>
+            </div>
+
+            <!-- 3. Student 4-cell Info Card + Lesson Days -->
+            <div class="rc-card">
+              <div class="rc-info-grid">
+                <div class="rc-info-item">
+                  <div class="rc-icon-circle">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+                  </div>
+                  <div>
+                    <div class="rc-info-label">Họ và tên</div>
+                    <div class="rc-info-val" id="rcStudentName">—</div>
+                  </div>
+                </div>
+
+                <div class="rc-info-item">
+                  <div class="rc-icon-circle">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"/></svg>
+                  </div>
+                  <div>
+                    <div class="rc-info-label">Lớp</div>
+                    <div class="rc-info-val" id="rcStudentGrade">—</div>
+                  </div>
+                </div>
+
+                <div class="rc-info-item">
+                  <div class="rc-icon-circle">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+                  </div>
+                  <div>
+                    <div class="rc-info-label">Số buổi học</div>
+                    <div class="rc-info-val" id="rcSessionCount">0 buổi</div>
+                  </div>
+                </div>
+
+                <div class="rc-info-item">
+                  <div class="rc-icon-circle">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+                  </div>
+                  <div>
+                    <div class="rc-info-label">Số giờ học</div>
+                    <div class="rc-info-val" id="rcHourCount">0 giờ</div>
+                  </div>
+                </div>
+              </div>
+
+              <div class="rc-days-line">
+                <strong>Ngày học:</strong> <span id="rcDaysList">Chưa có buổi học nào trong tháng</span>
+              </div>
+            </div>
+
+            <!-- 4. Two Columns -->
+            <div class="rc-body-cols">
+              <!-- Left Column -->
+              <div class="rc-col-stack">
+                <div class="rc-card" style="flex:1;">
+                  <div class="rc-section-head">
+                    <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+                    <span>NHẬN XÉT HỌC TẬP</span>
+                  </div>
+                  <div id="rcCommentRender" class="rc-comment-body"></div>
+                </div>
+
+                <div class="rc-card">
+                  <div class="rc-section-head">
+                    <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/></svg>
+                    <span>LỘ TRÌNH SẮP TỚI</span>
+                  </div>
+                  <div id="rcRoadmapRender" class="rc-roadmap-list"></div>
+                  <div id="rcRoadmapFooterRender" class="rc-roadmap-footer" style="display:none;"></div>
+                </div>
+              </div>
+
+              <!-- Right Column -->
+              <div class="rc-card" style="display:flex; flex-direction:column; justify-content:space-between;">
+                <div>
+                  <div class="rc-section-head">
+                    <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3"><rect x="2" y="5" width="20" height="14" rx="2"/><line x1="2" y1="10" x2="22" y2="10"/></svg>
+                    <span>HỌC PHÍ</span>
+                  </div>
+
+                  <div class="rc-fee-box">
+                    <div class="rc-fee-label" id="rcFeeBoxTitle">TỔNG HỌC PHÍ</div>
+                    <div class="rc-fee-amount" id="rcTotalFeeAmount">0 đ</div>
+                    <div class="rc-fee-sub" id="rcFeeBreakdown"></div>
+                  </div>
+
+                  <div class="rc-qr-box">
+                    <img id="rcQrImage" crossOrigin="anonymous" alt="Mã QR thanh toán" />
+                    <div id="rcQrFallbackMsg" style="display:none; font-size:12px; color:#b45309; padding:12px 6px;">
+                      Không tải được mã VietQR tự động (kiểm tra kết nối mạng hoặc tải ảnh QR tĩnh trong Cài đặt).
+                    </div>
+                    <div class="rc-bank-info">
+                      <div class="acc-num" id="rcBankAccount">190388889999</div>
+                      <div id="rcBankName">Ngân hàng Techcombank</div>
+                      <div style="font-weight:700;" id="rcBankOwner">NGUYEN MINH ANH</div>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="rc-schedule-box">
+                  <div class="rc-schedule-title">
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+                    <span>Lịch học cố định</span>
+                  </div>
+                  <div class="rc-schedule-text" id="rcFixedScheduleRender">Chưa thiết lập</div>
+                </div>
+              </div>
+            </div>
+
+            <!-- 5. Bottom Note -->
+            <div class="rc-bottom-note" id="rcBottomNoteRender">
+              Phụ huynh vui lòng kiểm tra thông tin học phí. Cháu cảm ơn ạ.
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 6. SETTINGS -->
+    <section id="tab-settings" class="page-section">
+      <div class="page-header">
+        <h2 class="page-title">Cài đặt thông tin giáo viên & Thanh toán</h2>
+      </div>
+
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-title">Thông tin cá nhân & Ngân hàng (VietQR)</div>
+          <div class="form-grid">
+            <div class="form-group">
+              <label>Tên giáo viên (hiển thị đầu báo cáo)</label>
+              <input type="text" id="setTeacherName" oninput="saveSettingsFromForm()" />
+            </div>
+            <div class="form-group">
+              <label>Số điện thoại</label>
+              <input type="text" id="setTeacherPhone" oninput="saveSettingsFromForm()" />
+            </div>
+            <div class="form-group">
+              <label>Ngân hàng nhận học phí</label>
+              <select id="setBankId" onchange="saveSettingsFromForm()">
+                <option value="TCB">Techcombank (TCB)</option>
+                <option value="VCB">Vietcombank (VCB)</option>
+                <option value="MB">MB Bank (MB)</option>
+                <option value="VPB">VPBank (VPB)</option>
+                <option value="ACB">ACB (ACB)</option>
+                <option value="BIDV">BIDV (BIDV)</option>
+                <option value="VBA">Agribank (VBA)</option>
+                <option value="ICB">VietinBank (ICB)</option>
+                <option value="TPB">TPBank (TPB)</option>
+                <option value="STB">Sacombank (STB)</option>
+                <option value="VIB">VIB (VIB)</option>
+                <option value="HDB">HDBank (HDB)</option>
+                <option value="MSB">MSB (MSB)</option>
+                <option value="OCB">OCB (OCB)</option>
+                <option value="SHB">SHB (SHB)</option>
+                <option value="EIB">Eximbank (EIB)</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label>Số tài khoản</label>
+              <input type="text" id="setBankAccount" oninput="saveSettingsFromForm()" />
+            </div>
+            <div class="form-group full">
+              <label>Tên chủ tài khoản (Không dấu, in hoa)</label>
+              <input type="text" id="setBankOwner" oninput="saveSettingsFromForm()" />
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label style="display:flex; align-items:center; gap:8px; cursor:pointer;">
+              <input type="checkbox" id="setQrIncludeAmount" onchange="saveSettingsFromForm()" style="width:18px; height:18px;" />
+              <span>Tự động gắn sẵn số tiền cần đóng và nội dung vào mã VietQR</span>
+            </label>
+          </div>
+
+          <div class="form-group">
+            <label>Ảnh mã QR tĩnh dự phòng (dùng khi mất mạng hoặc lỗi VietQR)</label>
+            <div style="display:flex; gap:10px; align-items:center; flex-wrap:wrap;">
+              <input type="file" id="setCustomQrFile" accept="image/*" onchange="handleCustomQrUpload(event)" style="width:auto;" />
+              <button type="button" class="btn btn-secondary btn-sm" onclick="removeCustomQr()">Xóa ảnh QR dự phòng</button>
+            </div>
+            <div id="customQrPreviewWrap" style="margin-top:8px; display:none;">
+              <img id="customQrPreviewImg" style="width:110px; height:110px; object-fit:contain; border:1px solid var(--border); border-radius:8px;" />
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-title">Giao diện báo cáo & Quản lý dữ liệu</div>
+          <div class="form-group">
+            <label>Màu chủ đạo trên phiếu báo cáo</label>
+            <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
+              <input type="color" id="setPrimaryColor" style="width:54px; height:40px; padding:2px;" oninput="saveSettingsFromForm()" />
+              <button type="button" class="btn btn-secondary btn-sm" onclick="setReportColorPreset('#1e3a8a')">Xanh Navy</button>
+              <button type="button" class="btn btn-secondary btn-sm" onclick="setReportColorPreset('#0369a1')">Xanh Dương</button>
+              <button type="button" class="btn btn-secondary btn-sm" onclick="setReportColorPreset('#047857')">Xanh Ngọc</button>
+              <button type="button" class="btn btn-secondary btn-sm" onclick="setReportColorPreset('#4338ca')">Xanh Chàm</button>
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label>Câu nhắn mặc định cuối báo cáo</label>
+            <textarea id="setDefaultNote" rows="2" oninput="saveSettingsFromForm()"></textarea>
+          </div>
+
+          <hr style="border:none; border-top:1px solid var(--border); margin:16px 0;" />
+
+          <div style="display:flex; flex-direction:column; gap:10px;">
+            <button type="button" class="btn btn-secondary" onclick="downloadBackupJson()">
+              Tải bản sao lưu JSON về máy
+            </button>
+            <label class="btn btn-secondary" style="margin:0;">
+              Nhập / Khôi phục từ file JSON
+              <input type="file" accept=".json,application/json" onchange="importJsonFileInput(event)" style="display:none;" />
+            </label>
+            <button type="button" class="btn btn-warning" onclick="clearSampleData()">
+              Xóa toàn bộ dữ liệu mẫu
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- MODAL: STUDENT FORM -->
+  <div id="studentModal" class="modal-backdrop">
+    <div class="modal-box">
+      <div class="modal-head">
+        <h3 id="studentModalTitle">Thêm học sinh mới</h3>
+        <button class="btn btn-secondary btn-sm" onclick="closeModal('studentModal')">Đóng</button>
+      </div>
+      <form id="studentForm" onsubmit="submitStudentForm(event)">
+        <input type="hidden" id="stuId" />
+        <div class="form-grid">
+          <div class="form-group">
+            <label>Họ và tên học sinh *</label>
+            <input type="text" id="stuName" required placeholder="VD: Trần Khánh Hà" />
+          </div>
+          <div class="form-group">
+            <label>Lớp *</label>
+            <input type="text" id="stuGrade" required placeholder="VD: Lớp 9" />
+          </div>
+          <div class="form-group">
+            <label>Môn học *</label>
+            <input type="text" id="stuSubject" required placeholder="VD: Toán" />
+          </div>
+          <div class="form-group">
+            <label>Số điện thoại phụ huynh</label>
+            <input type="text" id="stuPhone" placeholder="VD: 0987 654 321" />
+          </div>
+          <div class="form-group">
+            <label>Cách tính học phí</label>
+            <select id="stuBillingType">
+              <option value="session">Theo buổi dạy</option>
+              <option value="hour">Theo giờ dạy</option>
+              <option value="monthly">Gói cố định theo tháng</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>Mức học phí (VNĐ) *</label>
+            <input type="number" id="stuRate" required min="0" step="1000" placeholder="250000" />
+          </div>
+          <div class="form-group">
+            <label>Trạng thái</label>
+            <select id="stuStatus">
+              <option value="active">Đang học</option>
+              <option value="paused">Tạm nghỉ</option>
+            </select>
+          </div>
+          <div class="form-group full">
+            <label>Ghi chú</label>
+            <textarea id="stuNote" rows="2" placeholder="Mục tiêu học tập, địa chỉ nhà..."></textarea>
+          </div>
+        </div>
+        <div class="modal-foot">
+          <button type="button" class="btn btn-secondary" onclick="closeModal('studentModal')">Hủy</button>
+          <button type="submit" class="btn btn-primary">Lưu thông tin</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: SESSION FORM -->
+  <div id="sessionModal" class="modal-backdrop">
+    <div class="modal-box">
+      <div class="modal-head">
+        <h3 id="sessionModalTitle">Thêm buổi dạy</h3>
+        <button class="btn btn-secondary btn-sm" onclick="closeModal('sessionModal')">Đóng</button>
+      </div>
+      <form id="sessionForm" onsubmit="submitSessionForm(event)">
+        <input type="hidden" id="sesId" />
+        <input type="hidden" id="sesSeriesId" />
+
+        <div id="sesOverlapAlert" class="browser-alert" style="display:none; background:var(--danger-bg); border-color:#fca5a5; color:#991b1b;"></div>
+
+        <div class="form-group" id="sesSingleStudentWrap">
+          <label>Học sinh *</label>
+          <select id="sesStudentSelect" onchange="checkSessionOverlapPreview()"></select>
+        </div>
+
+        <div class="form-group" id="sesMultiStudentWrap" style="display:none;">
+          <label>Chọn học sinh (có thể chọn nhiều em nếu dạy nhóm) *</label>
+          <div id="sesStudentCheckboxes" style="display:flex; flex-wrap:wrap; gap:8px; max-height:120px; overflow-y:auto; padding:8px; border:1px solid var(--border); border-radius:8px;"></div>
+        </div>
+
+        <div class="form-grid">
+          <div class="form-group">
+            <label>Ngày dạy *</label>
+            <input type="date" id="sesDate" required onchange="checkSessionOverlapPreview()" />
+          </div>
+          <div class="form-group">
+            <label>Trạng thái buổi học</label>
+            <select id="sesStatus">
+              <option value="taught">Đã dạy</option>
+              <option value="makeup">Dạy bù</option>
+              <option value="absent_excused">Học sinh nghỉ (có báo trước)</option>
+              <option value="cancelled">Hủy buổi</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>Giờ bắt đầu *</label>
+            <input type="time" id="sesStart" required value="17:00" onchange="updateSessionDurationDisplay(); checkSessionOverlapPreview();" />
+          </div>
+          <div class="form-group">
+            <label>Giờ kết thúc * (<span id="sesDurationBadge" style="color:var(--primary);">2 giờ</span>)</label>
+            <input type="time" id="sesEnd" required value="19:00" onchange="updateSessionDurationDisplay(); checkSessionOverlapPreview();" />
+          </div>
+          <div class="form-group">
+            <label>Địa điểm</label>
+            <select id="sesLocation">
+              <option value="student_home">Tại nhà học sinh</option>
+              <option value="online">Online (Zoom / Meet)</option>
+              <option value="other">Khác</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>Chi tiết địa điểm (tùy chọn)</label>
+            <input type="text" id="sesLocationDetail" placeholder="VD: Phòng Zoom cố định" />
+          </div>
+          <div class="form-group full">
+            <label>Nội dung bài dạy</label>
+            <input type="text" id="sesTopic" placeholder="VD: Đại số - Hệ phương trình bậc nhất hai ẩn" />
+          </div>
+        </div>
+
+        <!-- Weekly Recurrence (only when creating) -->
+        <div id="sesRecurrenceBox" style="background:var(--bg-subtle); padding:12px; border-radius:10px; margin-top:4px;">
+          <label style="display:flex; align-items:center; gap:8px; cursor:pointer; margin-bottom:8px;">
+            <input type="checkbox" id="sesRepeatWeekly" onchange="toggleRecurrenceFields()" style="width:17px; height:17px;" />
+            <span>Lặp lại lịch dạy hằng tuần</span>
+          </label>
+          <div id="sesRepeatFields" style="display:none; margin-top:8px;">
+            <div class="form-group">
+              <label>Các thứ trong tuần</label>
+              <div class="weekday-checks">
+                <label><input type="checkbox" value="1" class="wk-day" /> Thứ 2</label>
+                <label><input type="checkbox" value="2" class="wk-day" /> Thứ 3</label>
+                <label><input type="checkbox" value="3" class="wk-day" /> Thứ 4</label>
+                <label><input type="checkbox" value="4" class="wk-day" /> Thứ 5</label>
+                <label><input type="checkbox" value="5" class="wk-day" /> Thứ 6</label>
+                <label><input type="checkbox" value="6" class="wk-day" /> Thứ 7</label>
+                <label><input type="checkbox" value="0" class="wk-day" /> CN</label>
+              </div>
+            </div>
+            <div class="form-group" style="margin:0;">
+              <label>Lặp lại đến hết ngày *</label>
+              <input type="date" id="sesRepeatUntil" />
+            </div>
+          </div>
+        </div>
+
+        <div class="modal-foot" style="justify-content:space-between;">
+          <div id="sesDeleteActions" style="display:flex; gap:8px;"></div>
+          <div style="display:flex; gap:8px;">
+            <button type="button" class="btn btn-secondary" onclick="closeModal('sessionModal')">Hủy</button>
+            <button type="submit" class="btn btn-primary">Lưu buổi dạy</button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: PAYMENT & ADJUSTMENTS -->
+  <div id="paymentModal" class="modal-backdrop">
+    <div class="modal-box">
+      <div class="modal-head">
+        <h3 id="paymentModalTitle">Chi tiết thanh toán & Điều chỉnh</h3>
+        <button class="btn btn-secondary btn-sm" onclick="closeModal('paymentModal')">Đóng</button>
+      </div>
+
+      <div id="paymentSummaryBox" style="background:var(--bg-subtle); padding:12px 14px; border-radius:10px; margin-bottom:16px;"></div>
+
+      <h4 style="margin-bottom:8px; color:var(--primary-dark);">1. Điều chỉnh học phí (Thưởng / Giảm giá / Trừ tiền)</h4>
+      <div id="adjListContainer" style="margin-bottom:10px;"></div>
+      <div style="display:grid; grid-template-columns:130px 130px 1fr auto; gap:8px; margin-bottom:18px;">
+        <select id="adjType">
+          <option value="bonus">+ Cộng / Thưởng</option>
+          <option value="discount">- Giảm giá</option>
+          <option value="deduction">- Trừ tiền</option>
+        </select>
+        <input type="number" id="adjAmount" placeholder="Số tiền" min="0" step="1000" />
+        <input type="text" id="adjNote" placeholder="Lý do điều chỉnh..." />
+        <button type="button" class="btn btn-secondary" onclick="addAdjustmentItem()">Thêm</button>
+      </div>
+
+      <h4 style="margin-bottom:8px; color:var(--primary-dark);">2. Cập nhật trạng thái thanh toán</h4>
+      <div class="form-grid">
+        <div class="form-group">
+          <label>Trạng thái</label>
+          <select id="payStatus" onchange="onPayStatusChange()">
+            <option value="unpaid">Chưa thanh toán</option>
+            <option value="partial">Thanh toán một phần</option>
+            <option value="paid">Đã thanh toán đủ</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Số tiền đã nhận (VNĐ)</label>
+          <input type="number" id="payAmount" min="0" step="1000" />
+        </div>
+        <div class="form-group">
+          <label>Ngày nhận tiền</label>
+          <input type="date" id="payDate" />
+        </div>
+        <div class="form-group">
+          <label>Ghi chú thanh toán</label>
+          <input type="text" id="payNote" placeholder="VD: Chuyển khoản Techcombank" />
+        </div>
+      </div>
+
+      <div class="modal-foot">
+        <button type="button" class="btn btn-secondary" onclick="closeModal('paymentModal')">Đóng</button>
+        <button type="button" class="btn btn-primary" onclick="savePaymentModal()">Lưu thanh toán</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- TOAST -->
+  <div id="toastBox" class="toast-box"></div>
+
+  <script>
+    /* ==========================================================================
+       1. CONSTANTS, BANK CODES & SAMPLE DATA GENERATOR
+       ========================================================================== */
+    const BANK_NAMES = {
+      TCB: 'Techcombank', VCB: 'Vietcombank', MB: 'MB Bank', VPB: 'VPBank',
+      ACB: 'ACB', BIDV: 'BIDV', VBA: 'Agribank', ICB: 'VietinBank',
+      TPB: 'TPBank', STB: 'Sacombank', VIB: 'VIB', HDB: 'HDBank',
+      MSB: 'MSB', OCB: 'OCB', SHB: 'SHB', EIB: 'Eximbank'
+    };
+
+    function toISODate(d) {
+      const y = d.getFullYear();
+      const m = String(d.getMonth() + 1).padStart(2, '0');
+      const day = String(d.getDate()).padStart(2, '0');
+      return `${y}-${m}-${day}`;
+    }
+
+    function parseLocalDate(str) {
+      if (!str) return new Date();
+      const [y, m, d] = str.split('-').map(Number);
+      return new Date(y, m - 1, d);
+    }
+
+    function formatDateVN(isoStr) {
+      if (!isoStr) return '';
+      const [y, m, d] = isoStr.split('-');
+      return `${d}/${m}/${y}`;
+    }
+
+    function formatShortDateVN(isoStr) {
+      if (!isoStr) return '';
+      const [, m, d] = isoStr.split('-');
+      return `${d}/${m}`;
+    }
+
+    function formatMoney(num) {
+      return `${Math.round(Number(num) || 0).toLocaleString('vi-VN')} đ`;
+    }
+
+    function getCurrentMonthStr() {
+      const now = new Date();
+      return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+    }
+
+    function getPrevMonthStr(monthStr) {
+      const [y, m] = monthStr.split('-').map(Number);
+      const d = new Date(y, m - 2, 1);
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+    }
+
+    function removeVietnameseTones(str) {
+      return (str || '')
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '')
+        .replace(/đ/g, 'd')
+        .replace(/Đ/g, 'D')
+        .replace(/[^a-zA-Z0-9\s]/g, ' ')
+        .replace(/\s+/g, ' ')
+        .trim();
+    }
+
+    function buildInitialDataWithSamples() {
+      const now = new Date();
+      const curY = now.getFullYear();
+      const curM = now.getMonth(); // 0-indexed
+      const curMonthStr = getCurrentMonthStr();
+      const prevMonthStr = getPrevMonthStr(curMonthStr);
+
+      const dStr = (year, monthZero, day) => {
+        const maxDay = new Date(year, monthZero + 1, 0).getDate();
+        return toISODate(new Date(year, monthZero, Math.min(day, maxDay)));
+      };
+
+      const todayIso = toISODate(now);
+      const tomorrow = new Date(now);
+      tomorrow.setDate(now.getDate() + 1);
+      const tomorrowIso = toISODate(tomorrow);
+
+      return {
+        version: 1,
+        settings: {
+          teacherName: 'Nguyễn Minh Anh',
+          teacherPhone: '0912 345 678',
+          bankId: 'TCB',
+          bankName: 'Techcombank',
+          bankAccount: '190388889999',
+          bankOwner: 'NGUYEN MINH ANH',
+          qrIncludeAmount: true,
+          customQrDataUrl: '',
+          defaultNote: 'Phụ huynh vui lòng kiểm tra thông tin học phí. Cháu cảm ơn ạ.',
+          primaryColor: '#1e3a8a'
+        },
+        students: [
+          {
+            id: 'stu_sample_1',
+            name: 'Trần Khánh Hà',
+            grade: 'Lớp 9',
+            subject: 'Toán',
+            parentPhone: '0987 654 321',
+            billingType: 'session',
+            rate: 250000,
+            status: 'active',
+            note: 'Ôn thi vào lớp 10 chuyên Toán, học thứ 4 và Chủ nhật.',
+            isSample: true
+          },
+          {
+            id: 'stu_sample_2',
+            name: 'Lê Hoàng Nam',
+            grade: 'Lớp 11',
+            subject: 'Tiếng Anh',
+            parentPhone: '0904 112 233',
+            billingType: 'hour',
+            rate: 180000,
+            status: 'active',
+            note: 'Luyện ngữ pháp nâng cao và kỹ năng đọc hiểu.',
+            isSample: true
+          },
+          {
+            id: 'stu_sample_3',
+            name: 'Phạm Gia Bảo',
+            grade: 'Lớp 7',
+            subject: 'Toán',
+            parentPhone: '0936 778 899',
+            billingType: 'session',
+            rate: 200000,
+            status: 'active',
+            note: 'Cần rèn thêm tính cẩn thận khi trình bày hình học.',
+            isSample: true
+          }
+        ],
+        sessions: [
+          // Current month sessions for Khánh Hà (8 sessions -> 2.000.000 đ)
+          { id: 'ses_s1', studentId: 'stu_sample_1', date: dStr(curY, curM, 2), startTime: '17:00', endTime: '19:00', durationHours: 2, location: 'student_home', locationDetail: '', topic: 'Đại số: Căn bậc hai và hằng đẳng thức', status: 'taught', seriesId: 'ser_s1', isSample: true },
+          { id: 'ses_s2', studentId: 'stu_sample_1', date: dStr(curY, curM, 5), startTime: '09:00', endTime: '11:00', durationHours: 2, location: 'student_home', locationDetail: '', topic: 'Hình học: Hệ thức lượng trong tam giác vuông', status: 'taught', seriesId: 'ser_s1', isSample: true },
+          { id: 'ses_s3', studentId: 'stu_sample_1', date: dStr(curY, curM, 9), startTime: '17:00', endTime: '19:00', durationHours: 2, location: 'student_home', locationDetail: '', topic: 'Đại số: Hàm số bậc nhất và đồ thị', status: 'taught', seriesId: 'ser_s1', isSample: true },
+          { id: 'ses_s4', studentId: 'stu_sample_1', date: dStr(curY, curM, 12), startTime: '09:00', endTime: '11:00', durationHours: 2, location: 'student_home', locationDetail: '', topic: 'Hình học: Đường tròn và tiếp tuyến', status: 'taught', seriesId: 'ser_s1', isSample: true },
+          { id: 'ses_s5', studentId: 'stu_sample_1', date: dStr(curY, curM, 16), startTime: '17:00', endTime: '19:00', durationHours: 2, location: 'student_home', locationDetail: '', topic: 'Luyện đề kiểm tra giữa kỳ I', status: 'taught', seriesId: 'ser_s1', isSample: true },
+          { id: 'ses_s6', studentId: 'stu_sample_1', date: dStr(curY, curM, 19), startTime: '09:00', endTime: '11:00', durationHours: 2, location: 'student_home', locationDetail: '', topic: 'Hình học: Góc nội tiếp và tứ giác nội tiếp', status: 'taught', seriesId: 'ser_s1', isSample: true },
+          { id: 'ses_s7', studentId: 'stu_sample_1', date: todayIso, startTime: '17:00', endTime: '19:00', durationHours: 2, location: 'student_home', locationDetail: '', topic: 'Đại số: Hệ phương trình bậc nhất hai ẩn', status: 'taught', seriesId: 'ser_s1', isSample: true },
+          { id: 'ses_s8', studentId: 'stu_sample_1', date: tomorrowIso, startTime: '09:00', endTime: '11:00', durationHours: 2, location: 'student_home', locationDetail: '', topic: 'Tổng ôn chuyên đề Hình học phẳng', status: 'makeup', seriesId: 'ser_s1', isSample: true },
+
+          // Current month sessions for Hoàng Nam (per hour)
+          { id: 'ses_s9', studentId: 'stu_sample_2', date: dStr(curY, curM, 4), startTime: '19:30', endTime: '21:00', durationHours: 1.5, location: 'online', locationDetail: 'Zoom', topic: 'Gerunds and Infinitives', status: 'taught', seriesId: 'ser_s2', isSample: true },
+          { id: 'ses_s10', studentId: 'stu_sample_2', date: dStr(curY, curM, 11), startTime: '19:30', endTime: '21:00', durationHours: 1.5, location: 'online', locationDetail: 'Zoom', topic: 'Conditional Sentences & Wish clauses', status: 'taught', seriesId: 'ser_s2', isSample: true },
+          { id: 'ses_s11', studentId: 'stu_sample_2', date: dStr(curY, curM, 18), startTime: '19:30', endTime: '21:00', durationHours: 1.5, location: 'online', locationDetail: 'Zoom', topic: 'Reading Comprehension Practice', status: 'taught', seriesId: 'ser_s2', isSample: true },
+          { id: 'ses_s12', studentId: 'stu_sample_2', date: todayIso, startTime: '19:30', endTime: '21:00', durationHours: 1.5, location: 'online', locationDetail: 'Zoom', topic: 'Relative Clauses nâng cao', status: 'taught', seriesId: 'ser_s2', isSample: true },
+
+          // Current month sessions for Gia Bảo
+          { id: 'ses_s13', studentId: 'stu_sample_3', date: dStr(curY, curM, 6), startTime: '17:30', endTime: '19:00', durationHours: 1.5, location: 'student_home', locationDetail: '', topic: 'Số hữu tỉ và lũy thừa', status: 'taught', seriesId: 'ser_s3', isSample: true },
+          { id: 'ses_s14', studentId: 'stu_sample_3', date: dStr(curY, curM, 13), startTime: '17:30', endTime: '19:00', durationHours: 1.5, location: 'student_home', locationDetail: '', topic: 'Hai tam giác bằng nhau (c-g-c)', status: 'taught', seriesId: 'ser_s3', isSample: true },
+          { id: 'ses_s15', studentId: 'stu_sample_3', date: dStr(curY, curM, 20), startTime: '17:30', endTime: '19:00', durationHours: 1.5, location: 'student_home', locationDetail: '', topic: 'Luyện tập chứng minh hình học', status: 'absent_excused', seriesId: 'ser_s3', isSample: true },
+
+          // Previous month sample sessions for chart richness
+          { id: 'ses_prev_1', studentId: 'stu_sample_1', date: dStr(curY, curM - 1, 10), startTime: '17:00', endTime: '19:00', durationHours: 2, location: 'student_home', locationDetail: '', topic: 'Ôn tập tháng trước', status: 'taught', seriesId: null, isSample: true },
+          { id: 'ses_prev_2', studentId: 'stu_sample_1', date: dStr(curY, curM - 1, 17), startTime: '17:00', endTime: '19:00', durationHours: 2, location: 'student_home', locationDetail: '', topic: 'Ôn tập tháng trước', status: 'taught', seriesId: null, isSample: true },
+          { id: 'ses_prev_3', studentId: 'stu_sample_2', date: dStr(curY, curM - 1, 12), startTime: '19:30', endTime: '21:30', durationHours: 2, location: 'online', locationDetail: '', topic: 'Ngữ pháp tháng trước', status: 'taught', seriesId: null, isSample: true }
+        ],
+        payments: [
+          { id: 'pay_s1', studentId: 'stu_sample_2', month: curMonthStr, status: 'paid', paidAmount: 1080000, paidDate: todayIso, note: 'Đã chuyển khoản đủ' },
+          { id: 'pay_s2', studentId: 'stu_sample_1', month: prevMonthStr, status: 'paid', paidAmount: 500000, paidDate: dStr(curY, curM - 1, 28), note: '' },
+          { id: 'pay_s3', studentId: 'stu_sample_2', month: prevMonthStr, status: 'paid', paidAmount: 360000, paidDate: dStr(curY, curM - 1, 28), note: '' }
+        ],
+        adjustments: [],
+        reports: [
+          {
+            id: 'rep_sample_1',
+            studentId: 'stu_sample_1',
+            month: curMonthStr,
+            comment: 'Đại số:\n+ Con nắm chắc các phép biến đổi căn thức và vẽ đồ thị hàm số bậc nhất.\n+ Tốc độ giải bài tập cơ bản cải thiện rõ rệt.\nHình học:\n+ Đã biết cách kẻ thêm đường phụ trong các bài toán tiếp tuyến đường tròn.\n+ Cần trình bày chặt chẽ hơn ở bước suy ra góc bằng nhau.',
+            roadmap: [
+              { id: 'rm_1', monthLabel: 'Tháng tới', content: 'Hoàn thiện chuyên đề Hệ phương trình và Giải bài toán bằng cách lập phương trình.' },
+              { id: 'rm_2', monthLabel: 'Giai đoạn luyện đề', content: 'Luyện giải đề thi thử vào lớp 10 của Sở GD, rèn kỹ năng phân bổ thời gian.' }
+            ],
+            roadmapFooter: 'Mục tiêu đạt 8.5+ điểm trong kỳ kiểm tra cuối học kỳ.',
+            fixedSchedule: 'Chiều thứ 4: 17h - 19h (Đại số)\nSáng Chủ nhật: 9h - 11h (Hình học)',
+            footerNote: 'Phụ huynh vui lòng kiểm tra thông tin học phí. Cháu cảm ơn ạ.',
+            updatedAt: todayIso
+          }
+        ]
+      };
+    }
+
+    /* ==========================================================================
+       2. GLOBAL STATE & FILE SYSTEM ACCESS API + INDEXEDDB
+       ========================================================================== */
+    let appData = buildInitialDataWithSamples();
+    let fileHandle = null;
+    let lastKnownModified = 0;
+    let isFallbackMode = false;
+    let currentFileName = 'du-lieu-gia-su.json';
+    let hasUnsavedChanges = false;
+    let saveDebounceTimer = null;
+
+    // UI view states
+    let scheduleView = 'week';
+    let scheduleAnchorDate = new Date();
+    let activePaymentTarget = { studentId: '', month: '' };
+
+    const supportsFsApi = ('showOpenFilePicker' in window) && window.isSecureContext;
+
+    // IndexedDB helpers for FileSystemFileHandle
+    function openHandleDB() {
+      return new Promise((resolve, reject) => {
+        const req = indexedDB.open('TutorStaticAppDB', 1);
+        req.onupgradeneeded = () => {
+          req.result.createObjectStore('handles');
+        };
+        req.onsuccess = () => resolve(req.result);
+        req.onerror = () => reject(req.error);
+      });
+    }
+
+    async function saveFileHandleToIDB(handle) {
+      try {
+        const db = await openHandleDB();
+        const tx = db.transaction('handles', 'readwrite');
+        tx.objectStore('handles').put(handle, 'lastFileHandle');
+      } catch (e) {
+        console.warn('Không thể lưu handle vào IndexedDB:', e);
+      }
+    }
+
+    async function loadFileHandleFromIDB() {
+      try {
+        const db = await openHandleDB();
+        return await new Promise((resolve) => {
+          const tx = db.transaction('handles', 'readonly');
+          const req = tx.objectStore('handles').get('lastFileHandle');
+          req.onsuccess = () => resolve(req.result || null);
+          req.onerror = () => resolve(null);
+        });
+      } catch {
+        return null;
+      }
+    }
+
+    function validateAndNormalizeSchema(rawObj) {
+      if (!rawObj || typeof rawObj !== 'object' || Array.isArray(rawObj)) {
+        throw new Error('Nội dung file không phải là một đối tượng JSON hợp lệ.');
+      }
+      if (typeof rawObj.version !== 'number') {
+        throw new Error('File JSON thiếu trường "version" hoặc sai định dạng ứng dụng.');
+      }
+      const requiredArrays = ['students', 'sessions', 'payments', 'adjustments', 'reports'];
+      for (const key of requiredArrays) {
+        if (!Array.isArray(rawObj[key])) {
+          throw new Error(`Cấu trúc file bị lỗi: thiếu mảng "${key}".`);
+        }
+      }
+      if (!rawObj.settings || typeof rawObj.settings !== 'object') {
+        throw new Error('Cấu trúc file bị lỗi: thiếu mục "settings".');
+      }
+      const defaults = buildInitialDataWithSamples().settings;
+      rawObj.settings = { ...defaults, ...rawObj.settings };
+      return rawObj;
+    }
+
+    function setSaveStatus(state, text) {
+      const dot = document.getElementById('saveStatusDot');
+      const label = document.getElementById('saveStatusText');
+      const retryBtn = document.getElementById('btnRetrySave');
+      dot.className = 'status-dot';
+      retryBtn.style.display = 'none';
+
+      if (state === 'saving') {
+        dot.classList.add('saving');
+        label.textContent = text || 'Đang lưu...';
+      } else if (state === 'error') {
+        dot.classList.add('error');
+        label.textContent = text || 'Lỗi lưu';
+        retryBtn.style.display = 'inline-flex';
+      } else {
+        label.textContent = text || 'Đã lưu';
+      }
+    }
+
+    function markDataChanged() {
+      hasUnsavedChanges = true;
+      updateSampleBannerVisibility();
+
+      if (isFallbackMode || !fileHandle) {
+        setSaveStatus('saving', 'Chưa tải file về (Chế độ dự phòng)');
+        return;
+      }
+
+      setSaveStatus('saving', 'Đang lưu...');
+      clearTimeout(saveDebounceTimer);
+      saveDebounceTimer = setTimeout(() => {
+        flushSaveToDisk(false);
+      }, 500);
+    }
+
+    async function flushSaveToDisk(forceOverwrite = false) {
+      if (!fileHandle) return;
+      try {
+        const currentDiskFile = await fileHandle.getFile();
+        if (!forceOverwrite && lastKnownModified && currentDiskFile.lastModified !== lastKnownModified) {
+          document.getElementById('conflictModal').classList.add('open');
+          return;
+        }
+
+        const writable = await fileHandle.createWritable();
+        await writable.write(JSON.stringify(appData, null, 2));
+        await writable.close();
+
+        const updatedFile = await fileHandle.getFile();
+        lastKnownModified = updatedFile.lastModified;
+        hasUnsavedChanges = false;
+
+        const now = new Date();
+        const hhmm = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+        setSaveStatus('saved', `Đã lưu lúc ${hhmm}`);
+      } catch (err) {
+        console.error('Lỗi ghi file:', err);
+        setSaveStatus('error', 'Lỗi lưu file');
+      }
+    }
+
+    async function readFromFileHandle(handle) {
+      const file = await handle.getFile();
+      const text = await file.text();
+      let parsed;
+      try {
+        parsed = JSON.parse(text);
+      } catch {
+        throw new Error('File không đúng định dạng JSON (lỗi cú pháp). Hệ thống đã dừng mở để bảo vệ dữ liệu.');
+      }
+      const validated = validateAndNormalizeSchema(parsed);
+      appData = validated;
+      fileHandle = handle;
+      currentFileName = file.name;
+      lastKnownModified = file.lastModified;
+      hasUnsavedChanges = false;
+      isFallbackMode = false;
+
+      await saveFileHandleToIDB(handle);
+      document.getElementById('activeFileName').textContent = currentFileName;
+      setSaveStatus('saved', 'Đã tải dữ liệu');
+      document.getElementById('welcomeOverlay').style.display = 'none';
+      refreshAllUI();
+    }
+
+    window.addEventListener('beforeunload', (e) => {
+      if (hasUnsavedChanges) {
+        e.preventDefault();
+        e.returnValue = '';
+      }
+    });
+
+    /* ==========================================================================
+       3. WELCOME SCREEN & FILE PICKER FLOWS
+       ========================================================================== */
+    async function initAppStartup() {
+      const noticeEl = document.getElementById('browserSupportNotice');
+      const fsControls = document.getElementById('fsApiControls');
+      const fbControls = document.getElementById('fallbackControls');
+
+      if (!supportsFsApi) {
+        isFallbackMode = true;
+        noticeEl.style.display = 'block';
+        noticeEl.innerHTML = '<strong>Lưu ý trình duyệt:</strong> Trình duyệt hiện tại (Firefox, Safari, điện thoại hoặc mở trực tiếp file://) chưa hỗ trợ lưu tự động vào ổ đĩa. Ứng dụng chuyển sang <strong>chế độ dự phòng</strong>: bạn hãy bấm <em>"Tải bản sao lưu"</em> ở thanh trên cùng trước khi đóng tab để lưu dữ liệu về máy.';
+        fsControls.style.display = 'none';
+        fbControls.style.display = 'flex';
+        return;
+      }
+
+      const savedHandle = await loadFileHandleFromIDB();
+      if (savedHandle) {
+        try {
+          const perm = await savedHandle.queryPermission({ mode: 'readwrite' });
+          if (perm === 'granted') {
+            await readFromFileHandle(savedHandle);
+            return;
+          } else {
+            const resumeBtn = document.getElementById('btnResumeLastFile');
+            document.getElementById('lastFileNameText').textContent = `"${savedHandle.name}"`;
+            resumeBtn.style.display = 'inline-flex';
+            resumeBtn.onclick = async () => {
+              try {
+                const reqPerm = await savedHandle.requestPermission({ mode: 'readwrite' });
+                if (reqPerm === 'granted') {
+                  await readFromFileHandle(savedHandle);
+                } else {
+                  alert('Bạn chưa cấp quyền ghi file. Vui lòng thử lại hoặc chọn file khác.');
+                }
+              } catch (err) {
+                alert('Không thể mở lại file cũ: ' + err.message);
+              }
+            };
+          }
+        } catch (err) {
+          console.warn('Handle cũ không còn khả dụng:', err);
+        }
+      }
+    }
+
+    document.getElementById('btnOpenExistingFile').addEventListener('click', async () => {
+      try {
+        const [handle] = await window.showOpenFilePicker({
+          types: [{ description: 'JSON Data File', accept: { 'application/json': ['.json'] } }],
+          multiple: false
+        });
+        await readFromFileHandle(handle);
+      } catch (err) {
+        if (err.name !== 'AbortError') {
+          alert('Lỗi khi mở file:\n' + err.message);
+        }
+      }
+    });
+
+    document.getElementById('btnCreateNewFile').addEventListener('click', async () => {
+      try {
+        const handle = await window.showSaveFilePicker({
+          suggestedName: 'so-tay-gia-su.json',
+          types: [{ description: 'JSON Data File', accept: { 'application/json': ['.json'] } }]
+        });
+        appData = buildInitialDataWithSamples();
+        fileHandle = handle;
+        isFallbackMode = false;
+        const writable = await handle.createWritable();
+        await writable.write(JSON.stringify(appData, null, 2));
+        await writable.close();
+
+        const file = await handle.getFile();
+        currentFileName = file.name;
+        lastKnownModified = file.lastModified;
+        hasUnsavedChanges = false;
+        await saveFileHandleToIDB(handle);
+
+        document.getElementById('activeFileName').textContent = currentFileName;
+        setSaveStatus('saved', 'Đã tạo file mới');
+        document.getElementById('welcomeOverlay').style.display = 'none';
+        refreshAllUI();
+        showToast('Đã tạo file dữ liệu mới kèm 3 học sinh mẫu!');
+      } catch (err) {
+        if (err.name !== 'AbortError') {
+          alert('Không thể tạo file mới:\n' + err.message);
+        }
+      }
+    });
+
+    document.getElementById('btnStartFallbackSample').addEventListener('click', () => {
+      isFallbackMode = true;
+      appData = buildInitialDataWithSamples();
+      currentFileName = 'du-lieu-gia-su.json (Dự phòng)';
+      document.getElementById('activeFileName').textContent = currentFileName;
+      setSaveStatus('saving', 'Nhớ tải bản sao lưu trước khi thoát');
+      document.getElementById('welcomeOverlay').style.display = 'none';
+      refreshAllUI();
+    });
+
+    document.getElementById('fallbackFileInputWelcome').addEventListener('change', (e) => {
+      importJsonFileInput(e, () => {
+        document.getElementById('welcomeOverlay').style.display = 'none';
+      });
+    });
+
+    document.getElementById('btnRetrySave').addEventListener('click', () => flushSaveToDisk(false));
+
+    document.getElementById('btnConflictReload').addEventListener('click', async () => {
+      document.getElementById('conflictModal').classList.remove('open');
+      if (fileHandle) {
+        await readFromFileHandle(fileHandle);
+        showToast('Đã tải lại dữ liệu mới nhất từ file.');
+      }
+    });
+
+    document.getElementById('btnConflictOverwrite').addEventListener('click', async () => {
+      document.getElementById('conflictModal').classList.remove('open');
+      await flushSaveToDisk(true);
+      showToast('Đã ghi đè dữ liệu hiện tại lên file.');
+    });
+
+    function openWelcomeSwitcher() {
+      document.getElementById('welcomeOverlay').style.display = 'flex';
+    }
+
+    function downloadBackupJson() {
+      const blob = new Blob([JSON.stringify(appData, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `sao-luu-giasu-${toISODate(new Date())}.json`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+      if (isFallbackMode) hasUnsavedChanges = false;
+      showToast('Đã tải file sao lưu JSON về máy!');
+    }
+
+    function importJsonFileInput(event, onSuccessCallback) {
+      const file = event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          const parsed = JSON.parse(reader.result);
+          appData = validateAndNormalizeSchema(parsed);
+          currentFileName = file.name;
+          document.getElementById('activeFileName').textContent = currentFileName;
+          markDataChanged();
+          refreshAllUI();
+          showToast('Đã nhập dữ liệu từ file JSON thành công!');
+          if (onSuccessCallback) onSuccessCallback();
+        } catch (err) {
+          alert('File JSON không hợp lệ:\n' + err.message);
+        }
+      };
+      reader.readAsText(file);
+      event.target.value = '';
+    }
+
+    function updateSampleBannerVisibility() {
+      const hasSample = appData.students.some(s => s.isSample) || appData.sessions.some(s => s.isSample);
+      document.getElementById('btnClearSampleTop').style.display = hasSample ? 'inline-flex' : 'none';
+    }
+
+    function clearSampleData() {
+      if (!confirm('Bạn có chắc muốn xóa toàn bộ học sinh, lịch dạy và báo cáo mẫu không? Dữ liệu thật bạn tự thêm sẽ được giữ nguyên.')) return;
+      const sampleStudentIds = new Set(appData.students.filter(s => s.isSample).map(s => s.id));
+      appData.students = appData.students.filter(s => !s.isSample);
+      appData.sessions = appData.sessions.filter(s => !s.isSample && !sampleStudentIds.has(s.studentId));
+      appData.payments = appData.payments.filter(p => !sampleStudentIds.has(p.studentId));
+      appData.adjustments = appData.adjustments.filter(a => !sampleStudentIds.has(a.studentId));
+      appData.reports = appData.reports.filter(r => !sampleStudentIds.has(r.studentId));
+      markDataChanged();
+      refreshAllUI();
+      showToast('Đã xóa sạch dữ liệu mẫu!');
+    }
+
+    /* ==========================================================================
+       4. NAVIGATION & UI HELPERS
+       ========================================================================== */
+    document.querySelectorAll('.nav-tab').forEach(btn => {
+      btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+    });
+
+    function switchTab(tabName) {
+      document.querySelectorAll('.nav-tab').forEach(b => b.classList.toggle('active', b.dataset.tab === tabName));
+      document.querySelectorAll('.page-section').forEach(s => s.classList.toggle('active', s.id === `tab-${tabName}`));
+
+      if (tabName === 'dashboard') renderDashboard();
+      if (tabName === 'schedule') renderSchedule();
+      if (tabName === 'students') renderStudents();
+      if (tabName === 'tuition') renderTuition();
+      if (tabName === 'report') renderReportEditorAndCard();
+      if (tabName === 'settings') renderSettingsForm();
+    }
+
+    function openModal(id) { document.getElementById(id).classList.add('open'); }
+    function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+
+    function showToast(msg) {
+      const box = document.getElementById('toastBox');
+      box.textContent = msg;
+      box.classList.add('show');
+      clearTimeout(box._t);
+      box._t = setTimeout(() => box.classList.remove('show'), 2800);
+    }
+
+    function refreshAllUI() {
+      updateSampleBannerVisibility();
+      const curM = getCurrentMonthStr();
+      if (!document.getElementById('tuitionMonthInput').value) {
+        document.getElementById('tuitionMonthInput').value = curM;
+      }
+      if (!document.getElementById('reportMonthInput').value) {
+        document.getElementById('reportMonthInput').value = curM;
+      }
+      populateStudentDropdowns();
+      renderDashboard();
+      renderSchedule();
+      renderStudents();
+      renderTuition();
+      renderSettingsForm();
+      renderReportEditorAndCard();
+    }
+
+    function populateStudentDropdowns() {
+      const filterSel = document.getElementById('schedStudentFilter');
+      const prevFilter = filterSel.value;
+      filterSel.innerHTML = '<option value="all">Tất cả học sinh</option>' +
+        appData.students.map(s => `<option value="${s.id}">${s.name} (${s.grade})</option>`).join('');
+      if ([...filterSel.options].some(o => o.value === prevFilter)) filterSel.value = prevFilter;
+
+      const repSel = document.getElementById('reportStudentSelect');
+      const prevRep = repSel.value;
+      repSel.innerHTML = appData.students.length
+        ? appData.students.map(s => `<option value="${s.id}">${s.name} — ${s.grade} (${s.subject})</option>`).join('')
+        : '<option value="">Chưa có học sinh</option>';
+      if ([...repSel.options].some(o => o.value === prevRep)) repSel.value = prevRep;
+    }
+
+    /* ==========================================================================
+       5. BILLING CALCULATION ENGINE
+       ========================================================================== */
+    function calculateStudentMonthSummary(student, monthStr) {
+      const monthSessions = appData.sessions
+        .filter(s => s.studentId === student.id && s.date.startsWith(monthStr))
+        .sort((a, b) => a.date.localeCompare(b.date) || a.startTime.localeCompare(b.startTime));
+
+      const billableSessions = monthSessions.filter(s => s.status === 'taught' || s.status === 'makeup');
+      const sessionCount = billableSessions.length;
+      const totalHours = Math.round(billableSessions.reduce((sum, s) => sum + (Number(s.durationHours) || 0), 0) * 100) / 100;
+
+      let baseFee = 0;
+      if (student.billingType === 'session') {
+        baseFee = sessionCount * (Number(student.rate) || 0);
+      } else if (student.billingType === 'hour') {
+        baseFee = Math.round(totalHours * (Number(student.rate) || 0));
+      } else if (student.billingType === 'monthly') {
+        baseFee = sessionCount > 0 ? (Number(student.rate) || 0) : 0;
+      }
+
+      const adjs = appData.adjustments.filter(a => a.studentId === student.id && a.month === monthStr);
+      let adjustmentNet = 0;
+      adjs.forEach(a => {
+        const amt = Number(a.amount) || 0;
+        if (a.type === 'bonus') adjustmentNet += amt;
+        else adjustmentNet -= amt;
+      });
+
+      const totalDue = Math.max(0, baseFee + adjustmentNet);
+      const payment = appData.payments.find(p => p.studentId === student.id && p.month === monthStr);
+
+      let paidAmount = 0;
+      let status = 'unpaid';
+      if (payment) {
+        status = payment.status;
+        paidAmount = status === 'paid' ? totalDue : (Number(payment.paidAmount) || 0);
+      }
+      if (totalDue === 0 && sessionCount === 0) {
+        status = 'paid';
+        paidAmount = 0;
+      }
+      const remaining = Math.max(0, totalDue - paidAmount);
+
+      return {
+        monthSessions,
+        billableSessions,
+        sessionCount,
+        totalHours,
+        baseFee,
+        adjs,
+        adjustmentNet,
+        totalDue,
+        paidAmount,
+        remaining,
+        status,
+        payment
+      };
+    }
+
+    /* ==========================================================================
+       6. DASHBOARD & 6-MONTH CANVAS BAR CHART
+       ========================================================================== */
+    function renderDashboard() {
+      const curM = getCurrentMonthStr();
+      const [y, m] = curM.split('-');
+      document.getElementById('dashCurrentMonthLabel').textContent = `${m}/${y}`;
+
+      let totalExpected = 0;
+      let totalPaid = 0;
+      let totalSessions = 0;
+      const debtors = [];
+
+      appData.students.forEach(stu => {
+        const sum = calculateStudentMonthSummary(stu, curM);
+        totalExpected += sum.totalDue;
+        totalPaid += sum.paidAmount;
+        totalSessions += sum.sessionCount;
+        if (sum.remaining > 0) {
+          debtors.push({ student: stu, summary: sum });
+        }
+      });
+
+      document.getElementById('dashKpiGrid').innerHTML = `
+        <div class="kpi-card">
+          <div class="kpi-label">Thu nhập dự kiến tháng ${m}/${y}</div>
+          <div class="kpi-value">${formatMoney(totalExpected)}</div>
+          <div class="kpi-sub">${totalSessions} buổi đã dạy & dạy bù</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">Đã thực nhận</div>
+          <div class="kpi-value" style="color:var(--success);">${formatMoney(totalPaid)}</div>
+          <div class="kpi-sub">Tỷ lệ thu: ${totalExpected ? Math.round((totalPaid / totalExpected) * 100) : 0}%</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">Học phí chưa thu</div>
+          <div class="kpi-value" style="color:var(--danger);">${formatMoney(Math.max(0, totalExpected - totalPaid))}</div>
+          <div class="kpi-sub">${debtors.length} học sinh chưa hoàn tất</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">Học sinh đang dạy</div>
+          <div class="kpi-value">${appData.students.filter(s => s.status === 'active').length} em</div>
+          <div class="kpi-sub">Tổng danh sách: ${appData.students.length} học sinh</div>
+        </div>
+      `;
+
+      // Today & Tomorrow sessions
+      const today = new Date();
+      const tomorrow = new Date(today);
+      tomorrow.setDate(today.getDate() + 1);
+      const todayIso = toISODate(today);
+      const tomorrowIso = toISODate(tomorrow);
+
+      const upcoming = appData.sessions
+        .filter(s => s.date === todayIso || s.date === tomorrowIso)
+        .sort((a, b) => a.date.localeCompare(b.date) || a.startTime.localeCompare(b.startTime));
+
+      const upEl = document.getElementById('dashUpcomingList');
+      if (!upcoming.length) {
+        upEl.innerHTML = '<p style="color:var(--text-muted); padding:12px 0;">Hôm nay và ngày mai chưa có lịch dạy nào.</p>';
+      } else {
+        upEl.innerHTML = upcoming.map(s => {
+          const stu = appData.students.find(x => x.id === s.studentId);
+          const dayTag = s.date === todayIso ? 'Hôm nay' : 'Ngày mai';
+          return `
+            <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; padding:10px 0; border-bottom:1px solid var(--border);">
+              <div>
+                <div style="font-weight:700;">
+                  <span class="badge" style="background:var(--primary-light); color:var(--primary-dark); margin-right:6px;">${dayTag}</span>
+                  ${s.startTime} - ${s.endTime} • ${stu ? stu.name : 'Học sinh'}
+                </div>
+                <div style="font-size:0.84rem; color:var(--text-muted); margin-top:2px;">
+                  ${s.topic || 'Chưa nhập nội dung'}
+                </div>
+              </div>
+              <select style="width:auto; padding:6px 8px; font-size:0.83rem;" onchange="quickUpdateSessionStatus('${s.id}', this.value)">
+                <option value="taught" ${s.status === 'taught' ? 'selected' : ''}>Đã dạy</option>
+                <option value="makeup" ${s.status === 'makeup' ? 'selected' : ''}>Dạy bù</option>
+                <option value="absent_excused" ${s.status === 'absent_excused' ? 'selected' : ''}>HS nghỉ</option>
+                <option value="cancelled" ${s.status === 'cancelled' ? 'selected' : ''}>Hủy</option>
+              </select>
+            </div>
+          `;
+        }).join('');
+      }
+
+      // Debtors list
+      const debtEl = document.getElementById('dashDebtList');
+      if (!debtors.length) {
+        debtEl.innerHTML = '<p style="color:var(--success); font-weight:600; padding:12px 0;">Tất cả học sinh đều đã hoàn thành học phí tháng này!</p>';
+      } else {
+        debtEl.innerHTML = debtors.map(({ student, summary }) => `
+          <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; padding:10px 0; border-bottom:1px solid var(--border);">
+            <div>
+              <div style="font-weight:700;">${student.name} <span style="font-weight:400; color:var(--text-muted);">(${student.grade})</span></div>
+              <div style="font-size:0.84rem; color:var(--danger); font-weight:600;">Còn nợ: ${formatMoney(summary.remaining)}</div>
+            </div>
+            <div style="display:flex; gap:6px;">
+              <button class="btn btn-secondary btn-sm" onclick="copyZaloTuitionMessage('${student.id}', '${curM}')">Copy Zalo</button>
+              <button class="btn btn-primary btn-sm" onclick="openPaymentModal('${student.id}', '${curM}')">Thu tiền</button>
+            </div>
+          </div>
+        `).join('');
+      }
+
+      drawSixMonthRevenueChart();
+    }
+
+    function quickUpdateSessionStatus(sessionId, newStatus) {
+      const ses = appData.sessions.find(s => s.id === sessionId);
+      if (!ses) return;
+      ses.status = newStatus;
+      markDataChanged();
+      renderDashboard();
+      showToast('Đã cập nhật trạng thái buổi dạy.');
+    }
+
+    function drawSixMonthRevenueChart() {
+      const canvas = document.getElementById('revenueChartCanvas');
+      if (!canvas) return;
+      const rect = canvas.parentElement.getBoundingClientRect();
+      const dpr = window.devicePixelRatio || 1;
+      canvas.width = rect.width * dpr;
+      canvas.height = rect.height * dpr;
+      const ctx = canvas.getContext('2d');
+      ctx.scale(dpr, dpr);
+
+      const W = rect.width;
+      const H = rect.height;
+      ctx.clearRect(0, 0, W, H);
+
+      const now = new Date();
+      const months = [];
+      for (let i = 5; i >= 0; i--) {
+        const d = new Date(now.getFullYear(), now.getMonth() - i, 1);
+        const mStr = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+        let exp = 0, paid = 0;
+        appData.students.forEach(s => {
+          const sum = calculateStudentMonthSummary(s, mStr);
+          exp += sum.totalDue;
+          paid += sum.paidAmount;
+        });
+        months.push({ label: `T${d.getMonth() + 1}/${String(d.getFullYear()).slice(-2)}`, exp, paid });
+      }
+
+      const maxVal = Math.max(1000000, ...months.map(m => m.exp));
+      const padLeft = 65, padRight = 20, padTop = 24, padBottom = 36;
+      const chartW = W - padLeft - padRight;
+      const chartH = H - padTop - padBottom;
+
+      // Grid lines
+      ctx.strokeStyle = '#e2e8f0';
+      ctx.fillStyle = '#64748b';
+      ctx.font = '12px Be Vietnam Pro, sans-serif';
+      ctx.textAlign = 'right';
+
+      for (let step = 0; step <= 4; step++) {
+        const y = padTop + chartH - (step / 4) * chartH;
+        const val = (maxVal * step) / 4;
+        ctx.beginPath();
+        ctx.moveTo(padLeft, y);
+        ctx.lineTo(W - padRight, y);
+        ctx.stroke();
+        ctx.fillText(`${(val / 1000000).toFixed(1)}tr`, padLeft - 8, y + 4);
+      }
+
+      // Bars
+      const slotW = chartW / months.length;
+      const barW = Math.min(28, slotW * 0.28);
+
+      months.forEach((item, idx) => {
+        const centerX = padLeft + slotW * idx + slotW / 2;
+        const hExp = (item.exp / maxVal) * chartH;
+        const hPaid = (item.paid / maxVal) * chartH;
+
+        ctx.fillStyle = '#2563eb';
+        ctx.beginPath();
+        ctx.roundRect(centerX - barW - 2, padTop + chartH - hExp, barW, hExp, [5, 5, 0, 0]);
+        ctx.fill();
+
+        ctx.fillStyle = '#10b981';
+        ctx.beginPath();
+        ctx.roundRect(centerX + 2, padTop + chartH - hPaid, barW, hPaid, [5, 5, 0, 0]);
+        ctx.fill();
+
+        ctx.fillStyle = '#1e293b';
+        ctx.textAlign = 'center';
+        ctx.font = '600 12px Be Vietnam Pro, sans-serif';
+        ctx.fillText(item.label, centerX, H - 12);
+      });
+    }
+
+    /* ==========================================================================
+       7. SCHEDULE & OVERLAP DETECTION
+       ========================================================================== */
+    function timeToMinutes(tStr) {
+      const [h, m] = (tStr || '00:00').split(':').map(Number);
+      return h * 60 + m;
+    }
+
+    function findOverlappingSessions(dateStr, startStr, endStr, ignoreSessionId = null, ignoreGroupId = null) {
+      const s1 = timeToMinutes(startStr);
+      const e1 = timeToMinutes(endStr);
+      if (e1 <= s1) return [];
+
+      return appData.sessions.filter(other => {
+        if (other.id === ignoreSessionId) return false;
+        if (ignoreGroupId && other.groupId === ignoreGroupId) return false;
+        if (other.date !== dateStr || other.status === 'cancelled') return false;
+        const s2 = timeToMinutes(other.startTime);
+        const e2 = timeToMinutes(other.endTime);
+        return s1 < e2 && e1 > s2;
+      });
+    }
+
+    function setScheduleView(view) {
+      scheduleView = view;
+      document.getElementById('btnViewWeek').className = `btn btn-sm ${view === 'week' ? 'btn-primary' : 'btn-secondary'}`;
+      document.getElementById('btnViewMonth').className = `btn btn-sm ${view === 'month' ? 'btn-primary' : 'btn-secondary'}`;
+      renderSchedule();
+    }
+
+    function navigateSchedule(dir) {
+      if (dir === 0) {
+        scheduleAnchorDate = new Date();
+      } else if (scheduleView === 'week') {
+        scheduleAnchorDate.setDate(scheduleAnchorDate.getDate() + dir * 7);
+      } else {
+        scheduleAnchorDate.setMonth(scheduleAnchorDate.getMonth() + dir);
+      }
+      renderSchedule();
+    }
+
+    function getMondayOfWeek(d) {
+      const copy = new Date(d.getFullYear(), d.getMonth(), d.getDate());
+      const day = copy.getDay();
+      const diff = day === 0 ? -6 : 1 - day;
+      copy.setDate(copy.getDate() + diff);
+      return copy;
+    }
+
+    function renderSchedule() {
+      const filterStuId = document.getElementById('schedStudentFilter').value;
+      const filteredSessions = appData.sessions.filter(s => filterStuId === 'all' || s.studentId === filterStuId);
+      const todayIso = toISODate(new Date());
+      const container = document.getElementById('scheduleContainer');
+
+      // Detect conflicts across visible range
+      const conflictIds = new Set();
+      filteredSessions.forEach(s => {
+        const overlaps = findOverlappingSessions(s.date, s.startTime, s.endTime, s.id, s.groupId);
+        if (overlaps.length > 0) conflictIds.add(s.id);
+      });
+
+      const conflictBanner = document.getElementById('scheduleConflictBanner');
+      if (conflictIds.size > 0) {
+        conflictBanner.style.display = 'block';
+        conflictBanner.innerHTML = `<strong>Cảnh báo trùng giờ:</strong> Có ${conflictIds.size} buổi dạy đang bị trùng khung giờ với buổi khác (được viền đỏ trên lịch).`;
+      } else {
+        conflictBanner.style.display = 'none';
+      }
+
+      if (scheduleView === 'week') {
+        const monday = getMondayOfWeek(scheduleAnchorDate);
+        const sunday = new Date(monday);
+        sunday.setDate(monday.getDate() + 6);
+        document.getElementById('schedPeriodLabel').textContent = `Tuần ${formatShortDateVN(toISODate(monday))} – ${formatDateVN(toISODate(sunday))}`;
+
+        const dayNames = ['Thứ 2', 'Thứ 3', 'Thứ 4', 'Thứ 5', 'Thứ 6', 'Thứ 7', 'Chủ nhật'];
+        let html = '<div class="week-grid">';
+
+        for (let i = 0; i < 7; i++) {
+          const cur = new Date(monday);
+          cur.setDate(monday.getDate() + i);
+          const iso = toISODate(cur);
+          const daySessions = filteredSessions
+            .filter(s => s.date === iso)
+            .sort((a, b) => a.startTime.localeCompare(b.startTime));
+
+          html += `
+            <div class="day-col ${iso === todayIso ? 'today' : ''}">
+              <div class="day-col-head">
+                <div style="font-weight:700; font-size:0.88rem;">${dayNames[i]}</div>
+                <div style="font-size:0.8rem; opacity:0.85;">${formatShortDateVN(iso)}</div>
+              </div>
+              <div class="day-col-body">
+                ${daySessions.map(s => {
+                  const stu = appData.students.find(x => x.id === s.studentId);
+                  return `
+                    <div class="session-chip ${s.status} ${conflictIds.has(s.id) ? 'conflict' : ''}" onclick="openSessionModal('${s.id}')">
+                      <div style="font-weight:700;">${s.startTime} - ${s.endTime}</div>
+                      <div style="font-weight:600; color:var(--primary-dark);">${stu ? stu.name : 'HS'}</div>
+                      <div style="color:var(--text-muted); font-size:0.76rem; margin-top:2px;">${s.topic || ''}</div>
+                    </div>
+                  `;
+                }).join('')}
+                <button class="btn btn-secondary btn-sm" style="margin-top:auto; width:100%; font-size:0.78rem; padding:4px;" onclick="openSessionModal(null, '${iso}')">+ Thêm</button>
+              </div>
+            </div>
+          `;
+        }
+        html += '</div>';
+        container.innerHTML = html;
+      } else {
+        const y = scheduleAnchorDate.getFullYear();
+        const m = scheduleAnchorDate.getMonth();
+        document.getElementById('schedPeriodLabel').textContent = `Tháng ${String(m + 1).padStart(2, '0')}/${y}`;
+
+        const firstDay = new Date(y, m, 1);
+        const startGrid = getMondayOfWeek(firstDay);
+        const headers = ['T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'CN'];
+
+        let html = '<div class="month-grid">';
+        headers.forEach(h => {
+          html += `<div style="text-align:center; font-weight:700; padding:6px; background:var(--bg-subtle); border-radius:6px;">${h}</div>`;
+        });
+
+        for (let i = 0; i < 42; i++) {
+          const cur = new Date(startGrid);
+          cur.setDate(startGrid.getDate() + i);
+          const iso = toISODate(cur);
+          const inMonth = cur.getMonth() === m;
+          const daySessions = filteredSessions
+            .filter(s => s.date === iso)
+            .sort((a, b) => a.startTime.localeCompare(b.startTime));
+
+          html += `
+            <div class="month-cell ${inMonth ? '' : 'other-month'} ${iso === todayIso ? 'today' : ''}">
+              <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:4px;">
+                <strong style="font-size:0.82rem;">${cur.getDate()}</strong>
+                <button style="border:none; background:none; color:var(--primary); font-weight:700;" onclick="openSessionModal(null, '${iso}')">+</button>
+              </div>
+              <div style="display:flex; flex-direction:column; gap:4px;">
+                ${daySessions.map(s => {
+                  const stu = appData.students.find(x => x.id === s.studentId);
+                  return `
+                    <div class="session-chip ${s.status} ${conflictIds.has(s.id) ? 'conflict' : ''}" style="padding:4px 6px; font-size:0.75rem;" onclick="openSessionModal('${s.id}')">
+                      <strong>${s.startTime}</strong> ${stu ? stu.name : ''}
+                    </div>
+                  `;
+                }).join('')}
+              </div>
+            </div>
+          `;
+        }
+        html += '</div>';
+        container.innerHTML = html;
+      }
+    }
+
+    function openSessionModal(sessionId = null, defaultDateIso = null) {
+      if (!appData.students.length) {
+        alert('Vui lòng thêm ít nhất 1 học sinh trước khi tạo lịch dạy.');
+        switchTab('students');
+        return;
+      }
+
+      const isEdit = Boolean(sessionId);
+      document.getElementById('sessionModalTitle').textContent = isEdit ? 'Chỉnh sửa buổi dạy' : 'Thêm buổi dạy mới';
+      document.getElementById('sesId').value = sessionId || '';
+      document.getElementById('sesRecurrenceBox').style.display = isEdit ? 'none' : 'block';
+      document.getElementById('sesSingleStudentWrap').style.display = isEdit ? 'block' : 'none';
+      document.getElementById('sesMultiStudentWrap').style.display = isEdit ? 'none' : 'block';
+      document.getElementById('sesRepeatWeekly').checked = false;
+      document.getElementById('sesRepeatFields').style.display = 'none';
+
+      const singleSel = document.getElementById('sesStudentSelect');
+      singleSel.innerHTML = appData.students.map(s => `<option value="${s.id}">${s.name} (${s.grade})</option>`).join('');
+
+      const multiBox = document.getElementById('sesStudentCheckboxes');
+      multiBox.innerHTML = appData.students.map((s, idx) => `
+        <label style="display:inline-flex; align-items:center; gap:6px; padding:5px 10px; border:1px solid var(--border); border-radius:8px; background:#f8fafc;">
+          <input type="checkbox" class="ses-stu-cb" value="${s.id}" ${idx === 0 ? 'checked' : ''} onchange="checkSessionOverlapPreview()" />
+          <span>${s.name} (${s.grade})</span>
+        </label>
+      `).join('');
+
+      const delWrap = document.getElementById('sesDeleteActions');
+      delWrap.innerHTML = '';
+
+      if (isEdit) {
+        const s = appData.sessions.find(x => x.id === sessionId);
+        if (!s) return;
+        document.getElementById('sesSeriesId').value = s.seriesId || '';
+        singleSel.value = s.studentId;
+        document.getElementById('sesDate').value = s.date;
+        document.getElementById('sesStart').value = s.startTime;
+        document.getElementById('sesEnd').value = s.endTime;
+        document.getElementById('sesStatus').value = s.status;
+        document.getElementById('sesLocation').value = s.location || 'student_home';
+        document.getElementById('sesLocationDetail').value = s.locationDetail || '';
+        document.getElementById('sesTopic').value = s.topic || '';
+
+        delWrap.innerHTML = `<button type="button" class="btn btn-danger btn-sm" onclick="deleteSession('${s.id}', false)">Xóa buổi này</button>`;
+        if (s.seriesId) {
+          delWrap.innerHTML += `<button type="button" class="btn btn-danger btn-sm" onclick="deleteSession('${s.id}', true)">Xóa cả chuỗi lặp</button>`;
+        }
+      } else {
+        const dateVal = defaultDateIso || toISODate(new Date());
+        document.getElementById('sesSeriesId').value = '';
+        document.getElementById('sesDate').value = dateVal;
+        document.getElementById('sesStart').value = '17:00';
+        document.getElementById('sesEnd').value = '19:00';
+        document.getElementById('sesStatus').value = 'taught';
+        document.getElementById('sesLocation').value = 'student_home';
+        document.getElementById('sesLocationDetail').value = '';
+        document.getElementById('sesTopic').value = '';
+
+        const endRepeat = parseLocalDate(dateVal);
+        endRepeat.setDate(endRepeat.getDate() + 30);
+        document.getElementById('sesRepeatUntil').value = toISODate(endRepeat);
+        const dow = String(parseLocalDate(dateVal).getDay());
+        document.querySelectorAll('.wk-day').forEach(cb => cb.checked = (cb.value === dow));
+      }
+
+      updateSessionDurationDisplay();
+      checkSessionOverlapPreview();
+      openModal('sessionModal');
+    }
+
+    function toggleRecurrenceFields() {
+      const checked = document.getElementById('sesRepeatWeekly').checked;
+      document.getElementById('sesRepeatFields').style.display = checked ? 'block' : 'none';
+    }
+
+    function updateSessionDurationDisplay() {
+      const mins = timeToMinutes(document.getElementById('sesEnd').value) - timeToMinutes(document.getElementById('sesStart').value);
+      const hrs = Math.max(0, Math.round((mins / 60) * 100) / 100);
+      document.getElementById('sesDurationBadge').textContent = `${hrs} giờ`;
+    }
+
+    function checkSessionOverlapPreview() {
+      const ignoreId = document.getElementById('sesId').value || null;
+      const dateStr = document.getElementById('sesDate').value;
+      const startStr = document.getElementById('sesStart').value;
+      const endStr = document.getElementById('sesEnd').value;
+      const overlaps = findOverlappingSessions(dateStr, startStr, endStr, ignoreId, null);
+
+      const alertEl = document.getElementById('sesOverlapAlert');
+      if (overlaps.length > 0) {
+        const names = overlaps.map(o => {
+          const st = appData.students.find(x => x.id === o.studentId);
+          return `${st ? st.name : 'HS'} (${o.startTime}-${o.endTime})`;
+        }).join(', ');
+        alertEl.style.display = 'block';
+        alertEl.innerHTML = `<strong>Cảnh báo trùng giờ:</strong> Khung giờ này đang trùng với: ${names}.`;
+      } else {
+        alertEl.style.display = 'none';
+      }
+    }
+
+    function submitSessionForm(e) {
+      e.preventDefault();
+      const id = document.getElementById('sesId').value;
+      const dateStr = document.getElementById('sesDate').value;
+      const startTime = document.getElementById('sesStart').value;
+      const endTime = document.getElementById('sesEnd').value;
+      const mins = timeToMinutes(endTime) - timeToMinutes(startTime);
+      if (mins <= 0) {
+        alert('Giờ kết thúc phải lớn hơn giờ bắt đầu.');
+        return;
+      }
+      const durationHours = Math.round((mins / 60) * 100) / 100;
+      const status = document.getElementById('sesStatus').value;
+      const location = document.getElementById('sesLocation').value;
+      const locationDetail = document.getElementById('sesLocationDetail').value.trim();
+      const topic = document.getElementById('sesTopic').value.trim();
+
+      if (id) {
+        const ses = appData.sessions.find(x => x.id === id);
+        if (ses) {
+          ses.studentId = document.getElementById('sesStudentSelect').value;
+          ses.date = dateStr;
+          ses.startTime = startTime;
+          ses.endTime = endTime;
+          ses.durationHours = durationHours;
+          ses.status = status;
+          ses.location = location;
+          ses.locationDetail = locationDetail;
+          ses.topic = topic;
+        }
+      } else {
+        const selectedStudents = [...document.querySelectorAll('.ses-stu-cb:checked')].map(cb => cb.value);
+        if (!selectedStudents.length) {
+          alert('Vui lòng chọn ít nhất 1 học sinh.');
+          return;
+        }
+
+        const repeatWeekly = document.getElementById('sesRepeatWeekly').checked;
+        const datesToCreate = [];
+
+        if (repeatWeekly) {
+          const chosenDays = new Set([...document.querySelectorAll('.wk-day:checked')].map(cb => Number(cb.value)));
+          const untilStr = document.getElementById('sesRepeatUntil').value;
+          if (!chosenDays.size || !untilStr) {
+            alert('Vui lòng chọn các thứ trong tuần và ngày kết thúc lặp lại.');
+            return;
+          }
+          const cur = parseLocalDate(dateStr);
+          const end = parseLocalDate(untilStr);
+          while (cur <= end) {
+            if (chosenDays.has(cur.getDay())) {
+              datesToCreate.push(toISODate(cur));
+            }
+            cur.setDate(cur.getDate() + 1);
+          }
+        } else {
+          datesToCreate.push(dateStr);
+        }
+
+        const seriesId = repeatWeekly ? `ser_${Date.now()}` : null;
+        datesToCreate.forEach((dIso, dIdx) => {
+          const groupId = selectedStudents.length > 1 ? `grp_${Date.now()}_${dIdx}` : null;
+          selectedStudents.forEach((stuId, sIdx) => {
+            appData.sessions.push({
+              id: `ses_${Date.now()}_${dIdx}_${sIdx}`,
+              studentId: stuId,
+              date: dIso,
+              startTime,
+              endTime,
+              durationHours,
+              location,
+              locationDetail,
+              topic,
+              status,
+              seriesId,
+              groupId
+            });
+          });
+        });
+      }
+
+      markDataChanged();
+      closeModal('sessionModal');
+      refreshAllUI();
+      showToast('Đã lưu lịch dạy!');
+    }
+
+    function deleteSession(sessionId, deleteWholeSeries) {
+      const target = appData.sessions.find(s => s.id === sessionId);
+      if (!target) return;
+      if (deleteWholeSeries && target.seriesId) {
+        if (!confirm('Xóa toàn bộ các buổi trong chuỗi lặp lại này?')) return;
+        appData.sessions = appData.sessions.filter(s => s.seriesId !== target.seriesId);
+      } else {
+        if (!confirm('Xóa buổi dạy này?')) return;
+        appData.sessions = appData.sessions.filter(s => s.id !== sessionId);
+      }
+      markDataChanged();
+      closeModal('sessionModal');
+      refreshAllUI();
+      showToast('Đã xóa buổi dạy.');
+    }
+
+    /* ==========================================================================
+       8. STUDENTS MANAGEMENT
+       ========================================================================== */
+    function renderStudents() {
+      const q = document.getElementById('studentSearchInput').value.toLowerCase().trim();
+      const stFilter = document.getElementById('studentStatusFilter').value;
+
+      const list = appData.students.filter(s => {
+        if (stFilter !== 'all' && s.status !== stFilter) return false;
+        if (q && !`${s.name} ${s.grade} ${s.subject} ${s.parentPhone}`.toLowerCase().includes(q)) return false;
+        return true;
+      });
+
+      const tbody = document.getElementById('studentsTableBody');
+      if (!list.length) {
+        tbody.innerHTML = '<tr><td colspan="7" class="text-center" style="padding:24px; color:var(--text-muted);">Chưa có học sinh nào phù hợp.</td></tr>';
+        return;
+      }
+
+      const unitMap = { session: '/ buổi', hour: '/ giờ', monthly: '/ tháng' };
+
+      tbody.innerHTML = list.map(s => `
+        <tr>
+          <td>
+            <strong>${s.name}</strong>
+            ${s.isSample ? '<span class="badge" style="background:#fef3c7; color:#92400e; margin-left:6px;">Mẫu</span>' : ''}
+          </td>
+          <td>${s.grade} • ${s.subject}</td>
+          <td>${s.parentPhone || '—'}</td>
+          <td><strong>${formatMoney(s.rate)}</strong> <span style="color:var(--text-muted); font-size:0.84rem;">${unitMap[s.billingType] || ''}</span></td>
+          <td>
+            <span class="badge ${s.status === 'active' ? 'badge-paid' : 'badge-cancelled'}">
+              ${s.status === 'active' ? 'Đang học' : 'Tạm nghỉ'}
+            </span>
+          </td>
+          <td style="max-width:220px; color:var(--text-muted); font-size:0.85rem;">${s.note || '—'}</td>
+          <td class="text-right" style="white-space:nowrap;">
+            <button class="btn btn-secondary btn-sm" onclick="openStudentModal('${s.id}')">Sửa</button>
+            <button class="btn btn-danger btn-sm" onclick="deleteStudent('${s.id}')">Xóa</button>
+          </td>
+        </tr>
+      `).join('');
+    }
+
+    function openStudentModal(studentId = null) {
+      document.getElementById('studentModalTitle').textContent = studentId ? 'Chỉnh sửa học sinh' : 'Thêm học sinh mới';
+      document.getElementById('stuId').value = studentId || '';
+
+      if (studentId) {
+        const s = appData.students.find(x => x.id === studentId);
+        if (!s) return;
+        document.getElementById('stuName').value = s.name;
+        document.getElementById('stuGrade').value = s.grade;
+        document.getElementById('stuSubject').value = s.subject;
+        document.getElementById('stuPhone').value = s.parentPhone || '';
+        document.getElementById('stuBillingType').value = s.billingType || 'session';
+        document.getElementById('stuRate').value = s.rate;
+        document.getElementById('stuStatus').value = s.status || 'active';
+        document.getElementById('stuNote').value = s.note || '';
+      } else {
+        document.getElementById('studentForm').reset();
+        document.getElementById('stuBillingType').value = 'session';
+        document.getElementById('stuRate').value = 250000;
+        document.getElementById('stuStatus').value = 'active';
+      }
+      openModal('studentModal');
+    }
+
+    function submitStudentForm(e) {
+      e.preventDefault();
+      const id = document.getElementById('stuId').value;
+      const payload = {
+        name: document.getElementById('stuName').value.trim(),
+        grade: document.getElementById('stuGrade').value.trim(),
+        subject: document.getElementById('stuSubject').value.trim(),
+        parentPhone: document.getElementById('stuPhone').value.trim(),
+        billingType: document.getElementById('stuBillingType').value,
+        rate: Number(document.getElementById('stuRate').value) || 0,
+        status: document.getElementById('stuStatus').value,
+        note: document.getElementById('stuNote').value.trim()
+      };
+
+      if (id) {
+        const existing = appData.students.find(s => s.id === id);
+        if (existing) Object.assign(existing, payload);
+      } else {
+        appData.students.push({ id: `stu_${Date.now()}`, ...payload });
+      }
+
+      markDataChanged();
+      closeModal('studentModal');
+      refreshAllUI();
+      showToast('Đã lưu thông tin học sinh!');
+    }
+
+    function deleteStudent(studentId) {
+      if (!confirm('Xóa học sinh này khỏi danh sách? (Các buổi dạy cũ của em vẫn được giữ lại hoặc bạn có thể xóa riêng).')) return;
+      appData.students = appData.students.filter(s => s.id !== studentId);
+      markDataChanged();
+      refreshAllUI();
+      showToast('Đã xóa học sinh.');
+    }
+
+    /* ==========================================================================
+       9. TUITION, PAYMENTS, ADJUSTMENTS & LEDGER PRINT
+       ========================================================================== */
+    function renderTuition() {
+      const monthStr = document.getElementById('tuitionMonthInput').value || getCurrentMonthStr();
+      const [y, m] = monthStr.split('-');
+      document.getElementById('ledgerMonthTitle').textContent = `${m}/${y}`;
+
+      let sumExpected = 0, sumPaid = 0, sumSessions = 0, sumHours = 0;
+      const rows = [];
+
+      appData.students.forEach(stu => {
+        const calc = calculateStudentMonthSummary(stu, monthStr);
+        if (stu.status === 'paused' && calc.sessionCount === 0 && calc.totalDue === 0) return;
+
+        sumExpected += calc.totalDue;
+        sumPaid += calc.paidAmount;
+        sumSessions += calc.sessionCount;
+        sumHours += calc.totalHours;
+
+        const unitShort = stu.billingType === 'hour' ? '/giờ' : (stu.billingType === 'monthly' ? '/tháng' : '/buổi');
+        const statusLabel = calc.status === 'paid' ? 'Đã thanh toán' : (calc.status === 'partial' ? 'Thanh toán 1 phần' : 'Chưa thanh toán');
+        const badgeCls = calc.status === 'paid' ? 'badge-paid' : (calc.status === 'partial' ? 'badge-partial' : 'badge-unpaid');
+
+        rows.push(`
+          <tr>
+            <td><strong>${stu.name}</strong><br><span style="font-size:0.8rem; color:var(--text-muted);">${stu.grade} • ${stu.subject}</span></td>
+            <td>${formatMoney(stu.rate)}<span style="font-size:0.8rem; color:var(--text-muted);">${unitShort}</span></td>
+            <td class="text-center"><strong>${calc.sessionCount}</strong> buổi<br><span style="font-size:0.8rem; color:var(--text-muted);">${calc.totalHours} giờ</span></td>
+            <td class="text-right">${formatMoney(calc.baseFee)}</td>
+            <td class="text-right" style="color:${calc.adjustmentNet >= 0 ? 'var(--success)' : 'var(--danger)'};">
+              ${calc.adjustmentNet === 0 ? '—' : (calc.adjustmentNet > 0 ? '+' : '') + formatMoney(calc.adjustmentNet)}
+            </td>
+            <td class="text-right"><strong>${formatMoney(calc.totalDue)}</strong></td>
+            <td class="text-right" style="color:var(--success);">${formatMoney(calc.paidAmount)}</td>
+            <td class="text-right" style="color:${calc.remaining > 0 ? 'var(--danger)' : 'var(--text-muted)'}; font-weight:700;">
+              ${formatMoney(calc.remaining)}
+            </td>
+            <td><span class="badge ${badgeCls}">${statusLabel}</span></td>
+            <td class="text-right no-print" style="white-space:nowrap;">
+              <button class="btn btn-primary btn-sm" onclick="openPaymentModal('${stu.id}', '${monthStr}')">Thu tiền / +/-</button>
+              <button class="btn btn-secondary btn-sm" onclick="copyZaloTuitionMessage('${stu.id}', '${monthStr}')">Zalo</button>
+              <button class="btn btn-secondary btn-sm" onclick="jumpToStudentReport('${stu.id}', '${monthStr}')">Báo cáo</button>
+            </td>
+          </tr>
+        `);
+      });
+
+      document.getElementById('tuitionKpiGrid').innerHTML = `
+        <div class="kpi-card">
+          <div class="kpi-label">Tổng học phí tháng ${m}/${y}</div>
+          <div class="kpi-value">${formatMoney(sumExpected)}</div>
+          <div class="kpi-sub">${sumSessions} buổi • ${Math.round(sumHours * 10) / 10} giờ dạy</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">Đã nhận</div>
+          <div class="kpi-value" style="color:var(--success);">${formatMoney(sumPaid)}</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">Còn phải thu</div>
+          <div class="kpi-value" style="color:var(--danger);">${formatMoney(Math.max(0, sumExpected - sumPaid))}</div>
+        </div>
+      `;
+
+      document.getElementById('tuitionTableBody').innerHTML = rows.length
+        ? rows.join('')
+        : '<tr><td colspan="10" class="text-center" style="padding:24px; color:var(--text-muted);">Chưa có dữ liệu học phí trong tháng này.</td></tr>';
+    }
+
+    function openPaymentModal(studentId, monthStr) {
+      activePaymentTarget = { studentId, month: monthStr };
+      const stu = appData.students.find(s => s.id === studentId);
+      if (!stu) return;
+      const [y, m] = monthStr.split('-');
+      document.getElementById('paymentModalTitle').textContent = `Học phí tháng ${m}/${y} — ${stu.name}`;
+      refreshPaymentModalContents();
+      openModal('paymentModal');
+    }
+
+    function refreshPaymentModalContents() {
+      const { studentId, month } = activePaymentTarget;
+      const stu = appData.students.find(s => s.id === studentId);
+      const calc = calculateStudentMonthSummary(stu, month);
+
+      document.getElementById('paymentSummaryBox').innerHTML = `
+        <div style="display:flex; justify-content:space-between; flex-wrap:wrap; gap:8px;">
+          <span>Số buổi tính phí: <strong>${calc.sessionCount} buổi (${calc.totalHours} giờ)</strong></span>
+          <span>Tiền học gốc: <strong>${formatMoney(calc.baseFee)}</strong></span>
+          <span>Tổng phải đóng: <strong style="color:var(--primary-dark); font-size:1.05rem;">${formatMoney(calc.totalDue)}</strong></span>
+        </div>
+      `;
+
+      const adjContainer = document.getElementById('adjListContainer');
+      if (!calc.adjs.length) {
+        adjContainer.innerHTML = '<div style="font-size:0.85rem; color:var(--text-muted);">Chưa có khoản điều chỉnh nào.</div>';
+      } else {
+        adjContainer.innerHTML = calc.adjs.map(a => `
+          <div style="display:flex; justify-content:space-between; align-items:center; padding:6px 10px; background:#f8fafc; border:1px solid var(--border); border-radius:6px; margin-bottom:6px; font-size:0.88rem;">
+            <span>
+              <strong style="color:${a.type === 'bonus' ? 'var(--success)' : 'var(--danger)'};">
+                ${a.type === 'bonus' ? '+' : '-'}${formatMoney(a.amount)}
+              </strong>
+              — ${a.note || 'Điều chỉnh'}
+            </span>
+            <button type="button" class="btn btn-danger btn-sm" style="padding:2px 8px;" onclick="removeAdjustmentItem('${a.id}')">Xóa</button>
+          </div>
+        `).join('');
+      }
+
+      document.getElementById('payStatus').value = calc.payment ? calc.payment.status : 'unpaid';
+      document.getElementById('payAmount').value = calc.payment ? calc.paidAmount : 0;
+      document.getElementById('payDate').value = (calc.payment && calc.payment.paidDate) || toISODate(new Date());
+      document.getElementById('payNote').value = (calc.payment && calc.payment.note) || '';
+    }
+
+    function addAdjustmentItem() {
+      const amount = Number(document.getElementById('adjAmount').value) || 0;
+      if (amount <= 0) {
+        alert('Vui lòng nhập số tiền điều chỉnh lớn hơn 0.');
+        return;
+      }
+      appData.adjustments.push({
+        id: `adj_${Date.now()}`,
+        studentId: activePaymentTarget.studentId,
+        month: activePaymentTarget.month,
+        type: document.getElementById('adjType').value,
+        amount,
+        note: document.getElementById('adjNote').value.trim()
+      });
+      document.getElementById('adjAmount').value = '';
+      document.getElementById('adjNote').value = '';
+      markDataChanged();
+      refreshPaymentModalContents();
+      refreshAllUI();
+    }
+
+    function removeAdjustmentItem(adjId) {
+      appData.adjustments = appData.adjustments.filter(a => a.id !== adjId);
+      markDataChanged();
+      refreshPaymentModalContents();
+      refreshAllUI();
+    }
+
+    function onPayStatusChange() {
+      const st = document.getElementById('payStatus').value;
+      const stu = appData.students.find(s => s.id === activePaymentTarget.studentId);
+      const calc = calculateStudentMonthSummary(stu, activePaymentTarget.month);
+      if (st === 'paid') {
+        document.getElementById('payAmount').value = calc.totalDue;
+      } else if (st === 'unpaid') {
+        document.getElementById('payAmount').value = 0;
+      }
+    }
+
+    function savePaymentModal() {
+      const { studentId, month } = activePaymentTarget;
+      const status = document.getElementById('payStatus').value;
+      const paidAmount = Number(document.getElementById('payAmount').value) || 0;
+      const paidDate = document.getElementById('payDate').value;
+      const note = document.getElementById('payNote').value.trim();
+
+      let rec = appData.payments.find(p => p.studentId === studentId && p.month === month);
+      if (!rec) {
+        rec = { id: `pay_${Date.now()}`, studentId, month };
+        appData.payments.push(rec);
+      }
+      rec.status = status;
+      rec.paidAmount = paidAmount;
+      rec.paidDate = paidDate;
+      rec.note = note;
+
+      markDataChanged();
+      closeModal('paymentModal');
+      refreshAllUI();
+      showToast('Đã cập nhật thanh toán!');
+    }
+
+    function buildZaloMessage(studentId, monthStr) {
+      const stu = appData.students.find(s => s.id === studentId);
+      if (!stu) return '';
+      const calc = calculateStudentMonthSummary(stu, monthStr);
+      const [, m] = monthStr.split('-');
+      const set = appData.settings;
+      const daysText = calc.billableSessions.map(s => formatShortDateVN(s.date)).join(', ');
+
+      let msg = `Chào anh/chị, em gửi thông báo học phí tháng ${Number(m)} của em ${stu.name}: ${calc.sessionCount} buổi (${calc.totalHours} giờ)`;
+      if (daysText) msg += ` vào các ngày ${daysText}`;
+      msg += `, tổng học phí là ${formatMoney(calc.totalDue)}.`;
+      if (calc.paidAmount > 0 && calc.remaining > 0) {
+        msg += ` Đã đóng ${formatMoney(calc.paidAmount)}, còn lại ${formatMoney(calc.remaining)}.`;
+      }
+      if (set.bankAccount) {
+        msg += ` STK nhận học phí: ${set.bankAccount} (${set.bankName} - ${set.bankOwner}).`;
+      }
+      msg += ` Em cảm ơn anh/chị ạ!`;
+      return msg;
+    }
+
+    async function copyZaloTuitionMessage(studentId, monthStr) {
+      const text = buildZaloMessage(studentId, monthStr);
+      try {
+        await navigator.clipboard.writeText(text);
+        showToast('Đã sao chép tin nhắn Zalo vào bộ nhớ tạm!');
+      } catch {
+        prompt('Sao chép tin nhắn dưới đây:', text);
+      }
+    }
+
+    function printMonthlyLedger() {
+      document.body.classList.remove('printing-report');
+      document.body.classList.add('printing-ledger');
+      window.print();
+      setTimeout(() => document.body.classList.remove('printing-ledger'), 500);
+    }
+
+    function jumpToStudentReport(studentId, monthStr) {
+      document.getElementById('reportStudentSelect').value = studentId;
+      document.getElementById('reportMonthInput').value = monthStr;
+      switchTab('report');
+    }
+
+    /* ==========================================================================
+       10. REPORT CARD EDITOR, VIETQR, PNG EXPORT & BATCH ZIP
+       ========================================================================== */
+    function deriveFixedWeeklyScheduleText(studentId) {
+      const dayLabels = ['Chủ nhật', 'Thứ 2', 'Thứ 3', 'Thứ 4', 'Thứ 5', 'Thứ 6', 'Thứ 7'];
+      const recurring = appData.sessions.filter(s => s.studentId === studentId && s.seriesId);
+      const source = recurring.length ? recurring : appData.sessions.filter(s => s.studentId === studentId);
+      if (!source.length) return '';
+
+      const uniqueSlots = new Map();
+      source.forEach(s => {
+        const dow = parseLocalDate(s.date).getDay();
+        const key = `${dow}_${s.startTime}_${s.endTime}`;
+        if (!uniqueSlots.has(key)) {
+          uniqueSlots.set(key, `${dayLabels[dow]}: ${s.startTime} - ${s.endTime}`);
+        }
+      });
+      return [...uniqueSlots.values()].join('\n');
+    }
+
+    function getOrCreateReportRecord(studentId, monthStr) {
+      let rep = appData.reports.find(r => r.studentId === studentId && r.month === monthStr);
+      if (!rep) {
+        rep = {
+          id: `rep_${Date.now()}_${studentId}`,
+          studentId,
+          month: monthStr,
+          comment: '+ Con tham gia học tập đầy đủ, nghiêm túc.\n+ Hoàn thành tốt các bài tập được giao.',
+          roadmap: [
+            { id: 'rm_init_1', monthLabel: 'Tháng tới', content: 'Củng cố kiến thức trọng tâm và luyện tập các dạng bài nâng cao.' }
+          ],
+          roadmapFooter: '',
+          fixedSchedule: deriveFixedWeeklyScheduleText(studentId),
+          footerNote: appData.settings.defaultNote || 'Phụ huynh vui lòng kiểm tra thông tin học phí. Cháu cảm ơn ạ.',
+          updatedAt: toISODate(new Date())
+        };
+        appData.reports.push(rep);
+      }
+      return rep;
+    }
+
+    function onReportTargetChange() {
+      renderReportEditorAndCard();
+    }
+
+    function renderReportEditorAndCard() {
+      const studentId = document.getElementById('reportStudentSelect').value;
+      const monthStr = document.getElementById('reportMonthInput').value || getCurrentMonthStr();
+      if (!studentId) return;
+
+      const rep = getOrCreateReportRecord(studentId, monthStr);
+
+      document.getElementById('repCommentInput').value = rep.comment || '';
+      document.getElementById('repRoadmapFooterInput').value = rep.roadmapFooter || '';
+      document.getElementById('repFixedScheduleInput').value = rep.fixedSchedule || '';
+      document.getElementById('repFooterNoteInput').value = rep.footerNote || appData.settings.defaultNote;
+
+      renderRoadmapEditorRows(rep);
+      renderReportPreviewCard(studentId, monthStr, rep);
+    }
+
+    function renderRoadmapEditorRows(rep) {
+      const listEl = document.getElementById('roadmapEditorList');
+      const items = rep.roadmap || [];
+      listEl.innerHTML = items.map((item, idx) => `
+        <div style="display:grid; grid-template-columns:115px 1fr auto; gap:6px; align-items:center;">
+          <input type="text" value="${item.monthLabel.replace(/"/g, '&quot;')}" placeholder="Tháng..." oninput="updateRoadmapRow(${idx}, 'monthLabel', this.value)" />
+          <input type="text" value="${item.content.replace(/"/g, '&quot;')}" placeholder="Nội dung lộ trình..." oninput="updateRoadmapRow(${idx}, 'content', this.value)" />
+          <button type="button" class="btn btn-danger btn-sm" style="padding:6px 10px;" onclick="removeRoadmapRow(${idx})">&times;</button>
+        </div>
+      `).join('');
+    }
+
+    function addRoadmapRow() {
+      const studentId = document.getElementById('reportStudentSelect').value;
+      const monthStr = document.getElementById('reportMonthInput').value;
+      const rep = getOrCreateReportRecord(studentId, monthStr);
+      rep.roadmap = rep.roadmap || [];
+      rep.roadmap.push({ id: `rm_${Date.now()}`, monthLabel: 'Tháng tiếp', content: '' });
+      markDataChanged();
+      renderRoadmapEditorRows(rep);
+      renderReportPreviewCard(studentId, monthStr, rep);
+    }
+
+    function updateRoadmapRow(idx, field, val) {
+      const studentId = document.getElementById('reportStudentSelect').value;
+      const monthStr = document.getElementById('reportMonthInput').value;
+      const rep = getOrCreateReportRecord(studentId, monthStr);
+      if (rep.roadmap && rep.roadmap[idx]) {
+        rep.roadmap[idx][field] = val;
+        markDataChanged();
+        renderReportPreviewCard(studentId, monthStr, rep);
+      }
+    }
+
+    function removeRoadmapRow(idx) {
+      const studentId = document.getElementById('reportStudentSelect').value;
+      const monthStr = document.getElementById('reportMonthInput').value;
+      const rep = getOrCreateReportRecord(studentId, monthStr);
+      rep.roadmap.splice(idx, 1);
+      markDataChanged();
+      renderRoadmapEditorRows(rep);
+      renderReportPreviewCard(studentId, monthStr, rep);
+    }
+
+    function saveAndRenderReport() {
+      const studentId = document.getElementById('reportStudentSelect').value;
+      const monthStr = document.getElementById('reportMonthInput').value;
+      if (!studentId) return;
+
+      const rep = getOrCreateReportRecord(studentId, monthStr);
+      rep.comment = document.getElementById('repCommentInput').value;
+      rep.roadmapFooter = document.getElementById('repRoadmapFooterInput').value;
+      rep.fixedSchedule = document.getElementById('repFixedScheduleInput').value;
+      rep.footerNote = document.getElementById('repFooterNoteInput').value;
+      rep.updatedAt = toISODate(new Date());
+
+      markDataChanged();
+      renderReportPreviewCard(studentId, monthStr, rep);
+    }
+
+    function copyPrevMonthComment() {
+      const studentId = document.getElementById('reportStudentSelect').value;
+      const monthStr = document.getElementById('reportMonthInput').value;
+      const prevM = getPrevMonthStr(monthStr);
+      const prevRep = appData.reports.find(r => r.studentId === studentId && r.month === prevM);
+      if (!prevRep || !prevRep.comment) {
+        showToast('Không tìm thấy nhận xét của tháng trước.');
+        return;
+      }
+      document.getElementById('repCommentInput').value = prevRep.comment;
+      saveAndRenderReport();
+      showToast('Đã sao chép nhận xét từ tháng trước!');
+    }
+
+    function copyPrevMonthRoadmap() {
+      const studentId = document.getElementById('reportStudentSelect').value;
+      const monthStr = document.getElementById('reportMonthInput').value;
+      const prevM = getPrevMonthStr(monthStr);
+      const prevRep = appData.reports.find(r => r.studentId === studentId && r.month === prevM);
+      if (!prevRep || !prevRep.roadmap || !prevRep.roadmap.length) {
+        showToast('Không tìm thấy lộ trình của tháng trước.');
+        return;
+      }
+      const rep = getOrCreateReportRecord(studentId, monthStr);
+      rep.roadmap = JSON.parse(JSON.stringify(prevRep.roadmap));
+      rep.roadmapFooter = prevRep.roadmapFooter || '';
+      markDataChanged();
+      renderReportEditorAndCard();
+      showToast('Đã sao chép lộ trình từ tháng trước!');
+    }
+
+    function renderReportPreviewCard(studentId, monthStr, rep) {
+      const stu = appData.students.find(s => s.id === studentId);
+      if (!stu) return;
+
+      const set = appData.settings;
+      document.documentElement.style.setProperty('--report-accent', set.primaryColor || '#1e3a8a');
+
+      const [y, m] = monthStr.split('-');
+      const calc = calculateStudentMonthSummary(stu, monthStr);
+
+      document.getElementById('rcTeacherName').textContent = `GV. ${set.teacherName || 'Giáo viên'}`;
+      document.getElementById('rcTeacherPhone').textContent = `SĐT. ${set.teacherPhone || ''}`;
+      document.getElementById('rcMainTitle').textContent = `HỌC PHÍ THÁNG ${Number(m)}/${y}`;
+
+      document.getElementById('rcStudentName').textContent = stu.name;
+      document.getElementById('rcStudentGrade').textContent = stu.grade;
+      document.getElementById('rcSessionCount').textContent = `${calc.sessionCount} buổi`;
+      document.getElementById('rcHourCount').textContent = `${calc.totalHours} giờ`;
+
+      const daysStr = calc.billableSessions.map(s => formatShortDateVN(s.date)).join(' - ');
+      document.getElementById('rcDaysList').textContent = daysStr || 'Chưa có buổi học tính phí trong tháng';
+
+      // Format learning review lines (highlight lines ending with ':')
+      const commentLines = (rep.comment || '').split('\n');
+      const formattedCommentHtml = commentLines.map(line => {
+        const trimmed = line.trim();
+        if (trimmed.endsWith(':') && !trimmed.startsWith('+')) {
+          return `<div class="rc-comment-heading">${trimmed}</div>`;
+        }
+        return `<div>${line || '&nbsp;'}</div>`;
+      }).join('');
+      document.getElementById('rcCommentRender').innerHTML = formattedCommentHtml;
+
+      // Roadmap
+      const roadmapEl = document.getElementById('rcRoadmapRender');
+      const items = (rep.roadmap || []).filter(r => r.monthLabel || r.content);
+      roadmapEl.innerHTML = items.length
+        ? items.map(r => `<div class="rc-roadmap-item"><strong>${r.monthLabel}:</strong> ${r.content}</div>`).join('')
+        : '<div style="color:#64748b;">Đang cập nhật lộ trình học tập.</div>';
+
+      const rmFootEl = document.getElementById('rcRoadmapFooterRender');
+      if (rep.roadmapFooter && rep.roadmapFooter.trim()) {
+        rmFootEl.style.display = 'block';
+        rmFootEl.textContent = rep.roadmapFooter.trim();
+      } else {
+        rmFootEl.style.display = 'none';
+      }
+
+      // Tuition & remaining balance
+      const amountToPay = calc.paidAmount > 0 && calc.remaining > 0 ? calc.remaining : calc.totalDue;
+      if (calc.paidAmount > 0 && calc.remaining > 0) {
+        document.getElementById('rcFeeBoxTitle').textContent = 'CÒN PHẢI ĐÓNG';
+        document.getElementById('rcTotalFeeAmount').textContent = formatMoney(calc.remaining);
+        document.getElementById('rcFeeBreakdown').textContent = `Tổng tháng: ${formatMoney(calc.totalDue)} • Đã đóng: ${formatMoney(calc.paidAmount)}`;
+      } else if (calc.status === 'paid' && calc.totalDue > 0) {
+        document.getElementById('rcFeeBoxTitle').textContent = 'TỔNG HỌC PHÍ (ĐÃ THANH TOÁN)';
+        document.getElementById('rcTotalFeeAmount').textContent = formatMoney(calc.totalDue);
+        document.getElementById('rcFeeBreakdown').textContent = `${calc.sessionCount} buổi • ${calc.totalHours} giờ`;
+      } else {
+        document.getElementById('rcFeeBoxTitle').textContent = 'TỔNG HỌC PHÍ';
+        document.getElementById('rcTotalFeeAmount').textContent = formatMoney(calc.totalDue);
+        let sub = `${calc.sessionCount} buổi • ${calc.totalHours} giờ`;
+        if (calc.adjustmentNet !== 0) {
+          sub += ` (${calc.adjustmentNet > 0 ? '+' : ''}${formatMoney(calc.adjustmentNet)} điều chỉnh)`;
+        }
+        document.getElementById('rcFeeBreakdown').textContent = sub;
+      }
+
+      // Bank & VietQR
+      document.getElementById('rcBankAccount').textContent = set.bankAccount || 'Chưa nhập STK';
+      document.getElementById('rcBankName').textContent = `Ngân hàng ${BANK_NAMES[set.bankId] || set.bankId || ''}`;
+      document.getElementById('rcBankOwner').textContent = (set.bankOwner || '').toUpperCase();
+
+      const qrImg = document.getElementById('rcQrImage');
+      const qrFallback = document.getElementById('rcQrFallbackMsg');
+      qrFallback.style.display = 'none';
+      qrImg.style.display = 'block';
+
+      if (set.bankId && set.bankAccount) {
+        const cleanName = removeVietnameseTones(stu.name);
+        const addInfo = encodeURIComponent(`Hoc phi T${Number(m)} ${cleanName}`);
+        const accName = encodeURIComponent(removeVietnameseTones(set.bankOwner || ''));
+        let qrUrl = `https://img.vietqr.io/image/${set.bankId}-${encodeURIComponent(set.bankAccount)}-compact2.png?addInfo=${addInfo}&accountName=${accName}`;
+        if (set.qrIncludeAmount && amountToPay > 0) {
+          qrUrl += `&amount=${Math.round(amountToPay)}`;
+        }
+        qrImg.onerror = () => {
+          if (set.customQrDataUrl) {
+            qrImg.src = set.customQrDataUrl;
+            qrImg.onerror = null;
+          } else {
+            qrImg.style.display = 'none';
+            qrFallback.style.display = 'block';
+          }
+        };
+        qrImg.src = qrUrl;
+      } else if (set.customQrDataUrl) {
+        qrImg.src = set.customQrDataUrl;
+      } else {
+        qrImg.style.display = 'none';
+        qrFallback.style.display = 'block';
+      }
+
+      document.getElementById('rcFixedScheduleRender').textContent = rep.fixedSchedule || 'Lịch học linh hoạt theo tuần';
+      document.getElementById('rcBottomNoteRender').textContent = rep.footerNote || set.defaultNote;
+    }
+
+    async function waitForReportAssetsReady() {
+      await document.fonts.ready;
+      const qrImg = document.getElementById('rcQrImage');
+      if (qrImg && qrImg.style.display !== 'none' && !qrImg.complete) {
+        await new Promise((resolve) => {
+          const timer = setTimeout(resolve, 3500);
+          qrImg.addEventListener('load', () => { clearTimeout(timer); resolve(); }, { once: true });
+          qrImg.addEventListener('error', () => { clearTimeout(timer); resolve(); }, { once: true });
+        });
+      }
+    }
+
+    async function downloadReportPng() {
+      if (typeof html2canvas === 'undefined') {
+        alert('Thư viện xuất ảnh html2canvas chưa tải xong. Vui lòng kiểm tra kết nối mạng và thử lại.');
+        return;
+      }
+      const studentId = document.getElementById('reportStudentSelect').value;
+      const monthStr = document.getElementById('reportMonthInput').value;
+      const stu = appData.students.find(s => s.id === studentId);
+      if (!stu) return;
+
+      const btn = document.getElementById('btnDownloadPng');
+      btn.disabled = true;
+      btn.textContent = 'Đang xuất ảnh...';
+
+      try {
+        await waitForReportAssetsReady();
+        const target = document.getElementById('reportCaptureArea');
+        const canvas = await html2canvas(target, {
+          scale: 2,
+          useCORS: true,
+          backgroundColor: null
+        });
+        const link = document.createElement('a');
+        const safeName = removeVietnameseTones(stu.name).replace(/\s+/g, '-');
+        link.download = `Bao-cao-hoc-phi-${safeName}-${monthStr}.png`;
+        link.href = canvas.toDataURL('image/png');
+        link.click();
+        showToast('Đã tải ảnh báo cáo PNG sắc nét!');
+      } catch (err) {
+        alert('Lỗi xuất ảnh PNG: ' + err.message);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Tải ảnh PNG';
+      }
+    }
+
+    async function exportBatchReportsZip() {
+      if (typeof html2canvas === 'undefined' || typeof JSZip === 'undefined') {
+        alert('Cần kết nối Internet để tải thư viện html2canvas và JSZip cho tính năng xuất hàng loạt.');
+        return;
+      }
+      const activeStudents = appData.students.filter(s => s.status === 'active');
+      if (!activeStudents.length) {
+        alert('Không có học sinh nào đang ở trạng thái "Đang học".');
+        return;
+      }
+
+      const monthStr = document.getElementById('reportMonthInput').value || getCurrentMonthStr();
+      const originalStudentId = document.getElementById('reportStudentSelect').value;
+      const btn = document.getElementById('btnBatchZip');
+      btn.disabled = true;
+
+      try {
+        const zip = new JSZip();
+        const target = document.getElementById('reportCaptureArea');
+
+        for (let i = 0; i < activeStudents.length; i++) {
+          const stu = activeStudents[i];
+          btn.textContent = `Đang tạo (${i + 1}/${activeStudents.length})...`;
+          const rep = getOrCreateReportRecord(stu.id, monthStr);
+          renderReportPreviewCard(stu.id, monthStr, rep);
+          await waitForReportAssetsReady();
+
+          const canvas = await html2canvas(target, { scale: 2, useCORS: true, backgroundColor: null });
+          const blob = await new Promise(res => canvas.toBlob(res, 'image/png'));
+          const safeName = removeVietnameseTones(stu.name).replace(/\s+/g, '-');
+          zip.file(`Bao-cao-${safeName}-${monthStr}.png`, blob);
+        }
+
+        const zipBlob = await zip.generateAsync({ type: 'blob' });
+        const url = URL.createObjectURL(zipBlob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `Bao-cao-hoc-phi-${monthStr}.zip`;
+        a.click();
+        URL.revokeObjectURL(url);
+        showToast(`Đã xuất xong ${activeStudents.length} báo cáo vào file ZIP!`);
+      } catch (err) {
+        alert('Lỗi xuất hàng loạt: ' + err.message);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Tạo báo cáo hàng loạt (ZIP)';
+        if (originalStudentId) {
+          document.getElementById('reportStudentSelect').value = originalStudentId;
+          renderReportEditorAndCard();
+        }
+      }
+    }
+
+    function printSingleReport() {
+      document.body.classList.remove('printing-ledger');
+      document.body.classList.add('printing-report');
+      window.print();
+      setTimeout(() => document.body.classList.remove('printing-report'), 500);
+    }
+
+    function copyReportZaloText() {
+      const studentId = document.getElementById('reportStudentSelect').value;
+      const monthStr = document.getElementById('reportMonthInput').value;
+      copyZaloTuitionMessage(studentId, monthStr);
+    }
+
+    /* ==========================================================================
+       11. SETTINGS
+       ========================================================================== */
+    function renderSettingsForm() {
+      const set = appData.settings;
+      document.getElementById('setTeacherName').value = set.teacherName || '';
+      document.getElementById('setTeacherPhone').value = set.teacherPhone || '';
+      document.getElementById('setBankId').value = set.bankId || 'TCB';
+      document.getElementById('setBankAccount').value = set.bankAccount || '';
+      document.getElementById('setBankOwner').value = set.bankOwner || '';
+      document.getElementById('setQrIncludeAmount').checked = set.qrIncludeAmount !== false;
+      document.getElementById('setPrimaryColor').value = set.primaryColor || '#1e3a8a';
+      document.getElementById('setDefaultNote').value = set.defaultNote || '';
+
+      const wrap = document.getElementById('customQrPreviewWrap');
+      const img = document.getElementById('customQrPreviewImg');
+      if (set.customQrDataUrl) {
+        wrap.style.display = 'block';
+        img.src = set.customQrDataUrl;
+      } else {
+        wrap.style.display = 'none';
+      }
+    }
+
+    function saveSettingsFromForm() {
+      const set = appData.settings;
+      set.teacherName = document.getElementById('setTeacherName').value.trim();
+      set.teacherPhone = document.getElementById('setTeacherPhone').value.trim();
+      set.bankId = document.getElementById('setBankId').value;
+      set.bankName = BANK_NAMES[set.bankId] || set.bankId;
+      set.bankAccount = document.getElementById('setBankAccount').value.trim();
+      set.bankOwner = document.getElementById('setBankOwner').value.trim().toUpperCase();
+      set.qrIncludeAmount = document.getElementById('setQrIncludeAmount').checked;
+      set.primaryColor = document.getElementById('setPrimaryColor').value;
+      set.defaultNote = document.getElementById('setDefaultNote').value.trim();
+
+      document.documentElement.style.setProperty('--report-accent', set.primaryColor);
+      markDataChanged();
+      renderReportEditorAndCard();
+    }
+
+    function setReportColorPreset(hex) {
+      document.getElementById('setPrimaryColor').value = hex;
+      saveSettingsFromForm();
+      showToast('Đã đổi màu chủ đạo báo cáo!');
+    }
+
+    function handleCustomQrUpload(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        appData.settings.customQrDataUrl = reader.result;
+        markDataChanged();
+        renderSettingsForm();
+        renderReportEditorAndCard();
+        showToast('Đã lưu ảnh mã QR dự phòng!');
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function removeCustomQr() {
+      appData.settings.customQrDataUrl = '';
+      markDataChanged();
+      renderSettingsForm();
+      renderReportEditorAndCard();
+      showToast('Đã xóa ảnh QR dự phòng.');
+    }
+
+    // Initialize on load
+    window.addEventListener('DOMContentLoaded', () => {
+      initAppStartup();
+    });
+  </script>
+</body>
+</html>
