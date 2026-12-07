@@ -420,6 +420,10 @@
         background: #f1f5f9;
         color: #475569;
       }
+      .badge-scheduled {
+        background: #e0f2fe;
+        color: #075985;
+      }
       .badge-unpaid {
         background: var(--danger-bg);
         color: #991b1b;
@@ -463,6 +467,28 @@
       }
       .text-center {
         text-align: center;
+      }
+      .no-wrap {
+        white-space: nowrap;
+      }
+      .cell-sub {
+        display: block;
+        font-size: 0.8rem;
+        font-weight: 400;
+        color: var(--text-muted);
+      }
+
+      /* Tuition ledger table */
+      #ledgerPrintArea table {
+        min-width: 940px;
+      }
+      #ledgerPrintArea th,
+      #ledgerPrintArea td {
+        padding: 10px 9px;
+      }
+      #ledgerPrintArea .ledger-status {
+        margin-top: 4px;
+        white-space: nowrap;
       }
 
       /* Forms */
@@ -510,6 +536,11 @@
         outline: none;
         border-color: var(--primary);
         box-shadow: 0 0 0 3px rgba(29, 78, 216, 0.14);
+      }
+      input:disabled {
+        background: #f1f5f9;
+        color: var(--text-muted);
+        cursor: not-allowed;
       }
 
       /* Calendar Grid */
@@ -577,6 +608,10 @@
       .session-chip.makeup {
         border-left-color: #4f46e5;
         background: #eef2ff;
+      }
+      .session-chip.scheduled {
+        border-left-color: #0284c7;
+        background: #f0f9ff;
       }
       .session-chip.absent_excused {
         border-left-color: var(--warning);
@@ -992,6 +1027,14 @@
           background: #fff;
           padding: 16px;
         }
+        body.printing-ledger #ledgerPrintArea table {
+          min-width: 0;
+          font-size: 11.5px;
+        }
+        body.printing-ledger #ledgerPrintArea th,
+        body.printing-ledger #ledgerPrintArea td {
+          padding: 5px 7px;
+        }
         .no-print {
           display: none !important;
         }
@@ -1318,6 +1361,7 @@
                 font-size: 0.8rem;
               "
             >
+              <span class="badge badge-scheduled">Đã lên lịch</span>
               <span class="badge badge-taught">Đã dạy</span>
               <span class="badge badge-makeup">Dạy bù</span>
               <span class="badge badge-absent">HS nghỉ</span>
@@ -1426,14 +1470,12 @@
               <thead>
                 <tr>
                   <th>Học sinh</th>
-                  <th>Đơn giá</th>
-                  <th class="text-center">Buổi / Giờ</th>
-                  <th class="text-right">Tiền học</th>
-                  <th class="text-right">Điều chỉnh</th>
-                  <th class="text-right">Tổng phải đóng</th>
-                  <th class="text-right">Đã nhận</th>
-                  <th class="text-right">Còn nợ</th>
-                  <th>Trạng thái</th>
+                  <th class="no-wrap">Đơn giá</th>
+                  <th class="text-center no-wrap">Buổi / Giờ</th>
+                  <th class="text-right no-wrap">Tiền học</th>
+                  <th class="text-right no-wrap">Tổng phải đóng</th>
+                  <th class="text-right no-wrap">Đã nhận</th>
+                  <th class="text-right no-wrap">Còn nợ</th>
                   <th class="text-right no-print">Thao tác</th>
                 </tr>
               </thead>
@@ -2235,6 +2277,7 @@
             <div class="form-group">
               <label>Trạng thái buổi học</label>
               <select id="sesStatus">
+                <option value="scheduled">Đã lên lịch (chưa dạy)</option>
                 <option value="taught">Đã dạy</option>
                 <option value="makeup">Dạy bù</option>
                 <option value="absent_excused">
@@ -2388,89 +2431,75 @@
       </div>
     </div>
 
-    <!-- MODAL: PAYMENT & ADJUSTMENTS -->
-    <div id="paymentModal" class="modal-backdrop">
-      <div class="modal-box">
+    <!-- MODAL: TUITION ADJUSTMENTS -->
+    <div id="adjustModal" class="modal-backdrop">
+      <div class="modal-box" style="max-width: 560px">
         <div class="modal-head">
-          <h3 id="paymentModalTitle">Chi tiết thanh toán & Điều chỉnh</h3>
+          <h3 id="adjustModalTitle">Điều chỉnh học phí</h3>
           <button
             class="btn btn-secondary btn-sm"
-            onclick="closeModal('paymentModal')"
+            onclick="closeModal('adjustModal')"
           >
             Đóng
           </button>
         </div>
 
         <div
-          id="paymentSummaryBox"
+          id="adjustSummaryBox"
           style="
             background: var(--bg-subtle);
             padding: 12px 14px;
             border-radius: 10px;
             margin-bottom: 16px;
+            font-size: 0.9rem;
+            line-height: 1.6;
           "
         ></div>
 
         <h4 style="margin-bottom: 8px; color: var(--primary-dark)">
-          1. Điều chỉnh học phí (Thưởng / Giảm giá / Trừ tiền)
+          Các khoản điều chỉnh đang áp dụng
         </h4>
-        <div id="adjListContainer" style="margin-bottom: 10px"></div>
-        <div
-          style="
-            display: grid;
-            grid-template-columns: 130px 130px 1fr auto;
-            gap: 8px;
-            margin-bottom: 18px;
-          "
-        >
-          <select id="adjType">
-            <option value="bonus">+ Cộng / Thưởng</option>
-            <option value="discount">- Giảm giá</option>
-            <option value="deduction">- Trừ tiền</option>
-          </select>
-          <input
-            type="number"
-            id="adjAmount"
-            placeholder="Số tiền"
-            min="0"
-            step="1000"
-          />
-          <input type="text" id="adjNote" placeholder="Lý do điều chỉnh..." />
-          <button
-            type="button"
-            class="btn btn-secondary"
-            onclick="addAdjustmentItem()"
-          >
-            Thêm
-          </button>
-        </div>
+        <div id="adjustListBox" style="margin-bottom: 18px"></div>
 
         <h4 style="margin-bottom: 8px; color: var(--primary-dark)">
-          2. Cập nhật trạng thái thanh toán
+          Thêm khoản điều chỉnh
         </h4>
         <div class="form-grid">
           <div class="form-group">
-            <label>Trạng thái</label>
-            <select id="payStatus" onchange="onPayStatusChange()">
-              <option value="unpaid">Chưa thanh toán</option>
-              <option value="partial">Thanh toán một phần</option>
-              <option value="paid">Đã thanh toán đủ</option>
+            <label>Loại điều chỉnh</label>
+            <select id="adjType">
+              <option value="bonus">+ Cộng / Thưởng</option>
+              <option value="discount">- Giảm giá</option>
+              <option value="deduction">- Trừ tiền</option>
             </select>
           </div>
           <div class="form-group">
-            <label>Số tiền đã nhận (VNĐ)</label>
-            <input type="number" id="payAmount" min="0" step="1000" />
+            <label>Số tiền (VNĐ)</label>
+            <input
+              type="number"
+              id="adjAmount"
+              placeholder="Số tiền"
+              min="0"
+              step="1000"
+            />
           </div>
           <div class="form-group">
-            <label>Ngày nhận tiền</label>
-            <input type="date" id="payDate" />
+            <label>Áp dụng từ tháng</label>
+            <input type="month" id="adjFromMonth" />
           </div>
           <div class="form-group">
-            <label>Ghi chú thanh toán</label>
+            <label>Phạm vi áp dụng</label>
+            <select id="adjScope">
+              <option value="recurring">Từ tháng này trở đi</option>
+              <option value="once">Chỉ tháng này</option>
+            </select>
+          </div>
+          <div class="form-group full">
+            <label>Lý do điều chỉnh</label>
             <input
               type="text"
-              id="payNote"
-              placeholder="VD: Chuyển khoản MB Bank"
+              id="adjNote"
+              placeholder="VD: Giảm giá học sinh thân quen..."
             />
           </div>
         </div>
@@ -2479,17 +2508,111 @@
           <button
             type="button"
             class="btn btn-secondary"
-            onclick="closeModal('paymentModal')"
+            onclick="closeModal('adjustModal')"
           >
-            Đóng
+            Hủy
           </button>
           <button
             type="button"
             class="btn btn-primary"
-            onclick="savePaymentModal()"
+            onclick="saveAdjustment()"
           >
-            Lưu thanh toán
+            Lưu điều chỉnh
           </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- MODAL: MARK AS PAID -->
+    <div id="paidModal" class="modal-backdrop">
+      <div class="modal-box" style="max-width: 470px">
+        <div class="modal-head">
+          <h3 id="paidModalTitle">Xác nhận đã đóng học phí</h3>
+          <button
+            class="btn btn-secondary btn-sm"
+            onclick="closeModal('paidModal')"
+          >
+            Đóng
+          </button>
+        </div>
+
+        <div
+          id="paidSummaryBox"
+          style="
+            background: var(--bg-subtle);
+            padding: 12px 14px;
+            border-radius: 10px;
+            margin-bottom: 16px;
+            font-size: 0.9rem;
+            line-height: 1.6;
+          "
+        ></div>
+
+        <div class="form-group">
+          <label>Hình thức đóng</label>
+          <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px">
+            <button
+              type="button"
+              id="btnPaidFull"
+              class="btn btn-secondary"
+              onclick="setPaidMode('full')"
+            >
+              Đã đóng đủ
+            </button>
+            <button
+              type="button"
+              id="btnPaidPartial"
+              class="btn btn-secondary"
+              onclick="setPaidMode('partial')"
+            >
+              Đã đóng 1 phần
+            </button>
+          </div>
+        </div>
+
+        <div class="form-grid">
+          <div class="form-group">
+            <label>Tổng tiền đã đóng trong tháng (VNĐ)</label>
+            <input type="number" id="paidAmountInput" min="0" step="1000" />
+          </div>
+          <div class="form-group">
+            <label>Ngày đóng</label>
+            <input type="date" id="paidDateInput" />
+          </div>
+          <div class="form-group full">
+            <label>Ghi chú</label>
+            <input
+              type="text"
+              id="paidNoteInput"
+              placeholder="VD: Chuyển khoản MB Bank"
+            />
+          </div>
+        </div>
+
+        <div class="modal-foot" style="justify-content: space-between">
+          <button
+            type="button"
+            class="btn btn-secondary btn-sm"
+            onclick="openAdjustmentFromPaid()"
+          >
+            Điều chỉnh học phí
+          </button>
+          <div style="display: flex; gap: 8px">
+            <button
+              type="button"
+              class="btn btn-secondary"
+              onclick="closeModal('paidModal')"
+            >
+              Hủy
+            </button>
+            <button
+              type="button"
+              class="btn btn-success"
+              onclick="savePaidModal()"
+            >
+              Lưu
+            </button>
+          </div>
         </div>
       </div>
     </div>
@@ -2680,7 +2803,6 @@
 
       let scheduleView = "week";
       let scheduleAnchorDate = new Date();
-      let activePaymentTarget = { studentId: "", month: "" };
       let qrRenderSeq = 0;
       let currentQrPromise = Promise.resolve();
 
@@ -3211,9 +3333,13 @@
           baseFee = sessionCount > 0 ? Number(student.rate) || 0 : 0;
         }
 
-        const adjs = appData.adjustments.filter(
-          (a) => a.studentId === student.id && a.month === monthStr,
-        );
+        const adjs = appData.adjustments.filter((a) => {
+          if (a.studentId !== student.id) return false;
+          if (a.recurring) {
+            return Boolean(a.fromMonth) && monthStr >= a.fromMonth;
+          }
+          return a.month === monthStr;
+        });
         let adjustmentNet = 0;
         adjs.forEach((a) => {
           const amt = Number(a.amount) || 0;
@@ -3337,6 +3463,7 @@
                 </div>
               </div>
               <select style="width:auto; padding:6px 8px; font-size:0.83rem;" onchange="quickUpdateSessionStatus('${s.id}', this.value)">
+                <option value="scheduled" ${s.status === "scheduled" ? "selected" : ""}>Đã lên lịch</option>
                 <option value="taught" ${s.status === "taught" ? "selected" : ""}>Đã dạy</option>
                 <option value="makeup" ${s.status === "makeup" ? "selected" : ""}>Dạy bù</option>
                 <option value="absent_excused" ${s.status === "absent_excused" ? "selected" : ""}>HS nghỉ</option>
@@ -3363,7 +3490,7 @@
             </div>
             <div style="display:flex; gap:6px;">
               <button class="btn btn-secondary btn-sm" onclick="copyZaloTuitionMessage('${student.id}', '${curM}')">Copy Zalo</button>
-              <button class="btn btn-primary btn-sm" onclick="openPaymentModal('${student.id}', '${curM}')">Thu tiền</button>
+              <button class="btn btn-success btn-sm" onclick="openPaidModal('${student.id}', '${curM}')">Đã đóng</button>
             </div>
           </div>
         `,
@@ -3739,7 +3866,7 @@
           document.getElementById("sesDate").value = dateVal;
           document.getElementById("sesStart").value = "17:00";
           document.getElementById("sesEnd").value = "19:00";
-          document.getElementById("sesStatus").value = "taught";
+          document.getElementById("sesStatus").value = "scheduled";
           document.getElementById("sesLocation").value = "student_home";
           document.getElementById("sesLocationDetail").value = "";
           document.getElementById("sesTopic").value = "";
@@ -4094,22 +4221,23 @@
 
           rows.push(`
           <tr>
-            <td><strong>${stu.name}</strong><br><span style="font-size:0.8rem; color:var(--text-muted);">${stu.grade} • ${stu.subject}</span></td>
-            <td>${formatMoney(stu.rate)}<span style="font-size:0.8rem; color:var(--text-muted);">${unitShort}</span></td>
-            <td class="text-center"><strong>${calc.sessionCount}</strong> buổi<br><span style="font-size:0.8rem; color:var(--text-muted);">${calc.totalHours} giờ</span></td>
-            <td class="text-right">${formatMoney(calc.baseFee)}</td>
-            <td class="text-right" style="color:${calc.adjustmentNet >= 0 ? "var(--success)" : "var(--danger)"};">
-              ${calc.adjustmentNet === 0 ? "—" : (calc.adjustmentNet > 0 ? "+" : "") + formatMoney(calc.adjustmentNet)}
+            <td class="no-wrap"><strong>${stu.name}</strong><span class="cell-sub">${stu.grade} • ${stu.subject}</span></td>
+            <td class="no-wrap">${formatMoney(stu.rate)}<span class="cell-sub">${unitShort}</span></td>
+            <td class="text-center no-wrap"><strong>${calc.sessionCount}</strong> buổi<span class="cell-sub">${calc.totalHours} giờ</span></td>
+            <td class="text-right no-wrap">${formatMoney(calc.baseFee)}</td>
+            <td class="text-right no-wrap"><strong>${formatMoney(calc.totalDue)}</strong>${
+              calc.adjustmentNet !== 0
+                ? `<span class="cell-sub" style="color:${calc.adjustmentNet > 0 ? "var(--success)" : "var(--danger)"};">${calc.adjustmentNet > 0 ? "+" : ""}${formatMoney(calc.adjustmentNet)} ĐC</span>`
+                : ""
+            }</td>
+            <td class="text-right no-wrap" style="color:var(--success);">${formatMoney(calc.paidAmount)}</td>
+            <td class="text-right">
+              <div class="no-wrap" style="color:${calc.remaining > 0 ? "var(--danger)" : "var(--text-muted)"}; font-weight:700;">${formatMoney(calc.remaining)}</div>
+              <span class="badge ${badgeCls} ledger-status">${statusLabel}</span>
             </td>
-            <td class="text-right"><strong>${formatMoney(calc.totalDue)}</strong></td>
-            <td class="text-right" style="color:var(--success);">${formatMoney(calc.paidAmount)}</td>
-            <td class="text-right" style="color:${calc.remaining > 0 ? "var(--danger)" : "var(--text-muted)"}; font-weight:700;">
-              ${formatMoney(calc.remaining)}
-            </td>
-            <td><span class="badge ${badgeCls}">${statusLabel}</span></td>
             <td class="text-right no-print" style="white-space:nowrap;">
-              <button class="btn btn-primary btn-sm" onclick="openPaymentModal('${stu.id}', '${monthStr}')">Thu tiền / +/-</button>
-              <button class="btn btn-secondary btn-sm" onclick="copyZaloTuitionMessage('${stu.id}', '${monthStr}')">Zalo</button>
+              <button class="btn btn-success btn-sm" onclick="openPaidModal('${stu.id}', '${monthStr}')">Đã đóng</button>
+              <button class="btn btn-secondary btn-sm" onclick="openAdjustModal('${stu.id}', '${monthStr}')">Điều chỉnh</button>
               <button class="btn btn-secondary btn-sm" onclick="jumpToStudentReport('${stu.id}', '${monthStr}')">Báo cáo</button>
             </td>
           </tr>
@@ -4134,118 +4262,201 @@
 
         document.getElementById("tuitionTableBody").innerHTML = rows.length
           ? rows.join("")
-          : '<tr><td colspan="10" class="text-center" style="padding:24px; color:var(--text-muted);">Chưa có dữ liệu học phí trong tháng này.</td></tr>';
+          : '<tr><td colspan="8" class="text-center" style="padding:24px; color:var(--text-muted);">Chưa có dữ liệu học phí trong tháng này.</td></tr>';
       }
 
-      function openPaymentModal(studentId, monthStr) {
-        activePaymentTarget = { studentId, month: monthStr };
+      let adjustTarget = { studentId: "", month: "" };
+
+      function openAdjustModal(studentId, monthStr) {
         const stu = appData.students.find((s) => s.id === studentId);
         if (!stu) return;
+        adjustTarget = { studentId, month: monthStr };
         const [y, m] = monthStr.split("-");
-        document.getElementById("paymentModalTitle").textContent =
-          `Học phí tháng ${m}/${y} — ${stu.name}`;
-        refreshPaymentModalContents();
-        openModal("paymentModal");
+        document.getElementById("adjustModalTitle").textContent =
+          `Điều chỉnh học phí T${Number(m)}/${y} — ${stu.name}`;
+        document.getElementById("adjFromMonth").value = monthStr;
+        document.getElementById("adjScope").value = "recurring";
+        renderAdjustModal();
+        openModal("adjustModal");
       }
 
-      function refreshPaymentModalContents() {
-        const { studentId, month } = activePaymentTarget;
+      function formatMonthVN(monthStr) {
+        if (!monthStr) return "";
+        const [y, m] = String(monthStr).split("-");
+        return `T${Number(m)}/${y}`;
+      }
+
+      function renderAdjustModal() {
+        const { studentId, month } = adjustTarget;
         const stu = appData.students.find((s) => s.id === studentId);
+        if (!stu) return;
         const calc = calculateStudentMonthSummary(stu, month);
 
-        document.getElementById("paymentSummaryBox").innerHTML = `
-        <div style="display:flex; justify-content:space-between; flex-wrap:wrap; gap:8px;">
-          <span>Số buổi tính phí: <strong>${calc.sessionCount} buổi (${calc.totalHours} giờ)</strong></span>
+        document.getElementById("adjustSummaryBox").innerHTML = `
+        <div style="display:flex; justify-content:space-between; gap:12px; flex-wrap:wrap;">
           <span>Tiền học gốc: <strong>${formatMoney(calc.baseFee)}</strong></span>
-          <span>Tổng phải đóng: <strong style="color:var(--primary-dark); font-size:1.05rem;">${formatMoney(calc.totalDue)}</strong></span>
+          <span>Điều chỉnh tháng ${formatMonthVN(month)}: <strong style="color:${calc.adjustmentNet >= 0 ? "var(--success)" : "var(--danger)"};">${calc.adjustmentNet > 0 ? "+" : ""}${formatMoney(calc.adjustmentNet)}</strong></span>
+          <span>Tổng phải đóng: <strong style="color:var(--primary-dark);">${formatMoney(calc.totalDue)}</strong></span>
         </div>
       `;
 
-        const adjContainer = document.getElementById("adjListContainer");
-        if (!calc.adjs.length) {
-          adjContainer.innerHTML =
+        const list = appData.adjustments
+          .filter((a) => a.studentId === studentId)
+          .sort((a, b) =>
+            String(a.fromMonth || a.month).localeCompare(
+              String(b.fromMonth || b.month),
+            ),
+          );
+        const box = document.getElementById("adjustListBox");
+        if (!list.length) {
+          box.innerHTML =
             '<div style="font-size:0.85rem; color:var(--text-muted);">Chưa có khoản điều chỉnh nào.</div>';
-        } else {
-          adjContainer.innerHTML = calc.adjs
-            .map(
-              (a) => `
-          <div style="display:flex; justify-content:space-between; align-items:center; padding:6px 10px; background:#f8fafc; border:1px solid var(--border); border-radius:6px; margin-bottom:6px; font-size:0.88rem;">
-            <span>
-              <strong style="color:${a.type === "bonus" ? "var(--success)" : "var(--danger)"};">
-                ${a.type === "bonus" ? "+" : "-"}${formatMoney(a.amount)}
-              </strong>
-              — ${a.note || "Điều chỉnh"}
-            </span>
-            <button type="button" class="btn btn-danger btn-sm" style="padding:2px 8px;" onclick="removeAdjustmentItem('${a.id}')">Xóa</button>
-          </div>
-        `,
-            )
-            .join("");
+          return;
         }
-
-        document.getElementById("payStatus").value = calc.payment
-          ? calc.payment.status
-          : "unpaid";
-        document.getElementById("payAmount").value = calc.payment
-          ? calc.paidAmount
-          : 0;
-        document.getElementById("payDate").value =
-          (calc.payment && calc.payment.paidDate) || toISODate(new Date());
-        document.getElementById("payNote").value =
-          (calc.payment && calc.payment.note) || "";
+        box.innerHTML = list
+          .map((a) => {
+            const sign = a.type === "bonus" ? "+" : "-";
+            const scope = a.recurring
+              ? `từ ${formatMonthVN(a.fromMonth)} trở đi`
+              : `chỉ ${formatMonthVN(a.month)}`;
+            return `
+          <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; padding:8px 10px; background:#f8fafc; border:1px solid var(--border); border-radius:8px; margin-bottom:6px; font-size:0.88rem;">
+            <span>
+              <strong style="color:${a.type === "bonus" ? "var(--success)" : "var(--danger)"};">${sign}${formatMoney(a.amount)}</strong>
+              <span style="color:var(--text-muted);">— ${a.note || "Điều chỉnh"} (${scope})</span>
+            </span>
+            <button type="button" class="btn btn-danger btn-sm" style="padding:2px 8px;" onclick="removeAdjustmentRecord('${a.id}')">Xóa</button>
+          </div>
+        `;
+          })
+          .join("");
       }
 
-      function addAdjustmentItem() {
+      function saveAdjustment() {
+        const { studentId, month } = adjustTarget;
         const amount = Number(document.getElementById("adjAmount").value) || 0;
         if (amount <= 0) {
           alert("Vui lòng nhập số tiền điều chỉnh lớn hơn 0.");
           return;
         }
+        const fromMonth =
+          document.getElementById("adjFromMonth").value || month;
+        const recurring =
+          document.getElementById("adjScope").value === "recurring";
+
         appData.adjustments.push({
           id: `adj_${Date.now()}`,
-          studentId: activePaymentTarget.studentId,
-          month: activePaymentTarget.month,
+          studentId,
           type: document.getElementById("adjType").value,
           amount,
           note: document.getElementById("adjNote").value.trim(),
+          month: recurring ? "" : fromMonth,
+          recurring,
+          fromMonth: recurring ? fromMonth : "",
         });
+
         document.getElementById("adjAmount").value = "";
         document.getElementById("adjNote").value = "";
         markDataChanged();
-        refreshPaymentModalContents();
+        renderAdjustModal();
         refreshAllUI();
+        showToast(
+          recurring
+            ? "Đã thêm điều chỉnh áp dụng từ tháng này trở đi!"
+            : "Đã thêm điều chỉnh cho tháng này!",
+        );
       }
 
-      function removeAdjustmentItem(adjId) {
+      function removeAdjustmentRecord(adjId) {
+        if (!confirm("Xóa khoản điều chỉnh này?")) return;
         appData.adjustments = appData.adjustments.filter((a) => a.id !== adjId);
         markDataChanged();
-        refreshPaymentModalContents();
+        renderAdjustModal();
         refreshAllUI();
+        showToast("Đã xóa khoản điều chỉnh.");
       }
 
-      function onPayStatusChange() {
-        const st = document.getElementById("payStatus").value;
-        const stu = appData.students.find(
-          (s) => s.id === activePaymentTarget.studentId,
-        );
-        const calc = calculateStudentMonthSummary(
-          stu,
-          activePaymentTarget.month,
-        );
-        if (st === "paid") {
-          document.getElementById("payAmount").value = calc.totalDue;
-        } else if (st === "unpaid") {
-          document.getElementById("payAmount").value = 0;
+      let paidModalTarget = { studentId: "", month: "", mode: "full" };
+
+      function openPaidModal(studentId, monthStr) {
+        const stu = appData.students.find((s) => s.id === studentId);
+        if (!stu) return;
+        const [y, m] = monthStr.split("-");
+        paidModalTarget = { studentId, month: monthStr, mode: "full" };
+        document.getElementById("paidModalTitle").textContent =
+          `Đã đóng học phí T${Number(m)}/${y} — ${stu.name}`;
+        refreshPaidModalContents();
+        openModal("paidModal");
+      }
+
+      function refreshPaidModalContents() {
+        const { studentId, month, mode } = paidModalTarget;
+        const stu = appData.students.find((s) => s.id === studentId);
+        if (!stu) return;
+        const calc = calculateStudentMonthSummary(stu, month);
+        const remaining = Math.max(0, calc.totalDue - calc.paidAmount);
+
+        document.getElementById("paidSummaryBox").innerHTML = `
+        <div style="display:flex; justify-content:space-between; gap:12px; flex-wrap:wrap;">
+          <span>Tổng phải đóng: <strong>${formatMoney(calc.totalDue)}</strong></span>
+          <span>Đã đóng trước đó: <strong style="color:var(--success);">${formatMoney(calc.paidAmount)}</strong></span>
+          <span>Còn lại: <strong style="color:${remaining > 0 ? "var(--danger)" : "var(--text-muted)"};">${formatMoney(remaining)}</strong></span>
+        </div>
+        <div style="font-size:0.82rem; color:var(--text-muted); margin-top:4px;">
+          ${calc.sessionCount} buổi • ${calc.totalHours} giờ tính phí
+        </div>
+      `;
+
+        const fullBtn = document.getElementById("btnPaidFull");
+        const partialBtn = document.getElementById("btnPaidPartial");
+        fullBtn.className = `btn ${mode === "full" ? "btn-primary" : "btn-secondary"}`;
+        partialBtn.className = `btn ${mode === "partial" ? "btn-primary" : "btn-secondary"}`;
+
+        const amountInput = document.getElementById("paidAmountInput");
+        amountInput.disabled = mode === "full";
+        amountInput.value =
+          mode === "full" ? calc.totalDue : calc.paidAmount || 0;
+        document.getElementById("paidDateInput").value =
+          (calc.payment && calc.payment.paidDate) || toISODate(new Date());
+        document.getElementById("paidNoteInput").value =
+          (calc.payment && calc.payment.note) || "";
+      }
+
+      function setPaidMode(mode) {
+        paidModalTarget.mode = mode;
+        refreshPaidModalContents();
+        if (mode === "partial") {
+          const input = document.getElementById("paidAmountInput");
+          input.focus();
+          input.select();
         }
       }
 
-      function savePaymentModal() {
-        const { studentId, month } = activePaymentTarget;
-        const status = document.getElementById("payStatus").value;
-        const paidAmount =
-          Number(document.getElementById("payAmount").value) || 0;
-        const paidDate = document.getElementById("payDate").value;
-        const note = document.getElementById("payNote").value.trim();
+      function openAdjustmentFromPaid() {
+        const { studentId, month } = paidModalTarget;
+        closeModal("paidModal");
+        openAdjustModal(studentId, month);
+      }
+
+      function savePaidModal() {
+        const { studentId, month, mode } = paidModalTarget;
+        const stu = appData.students.find((s) => s.id === studentId);
+        if (!stu) return;
+        const calc = calculateStudentMonthSummary(stu, month);
+
+        let amount =
+          Number(document.getElementById("paidAmountInput").value) || 0;
+        if (mode === "full") {
+          amount = calc.totalDue;
+        } else if (amount <= 0) {
+          alert("Vui lòng nhập số tiền đã đóng lớn hơn 0.");
+          return;
+        }
+
+        const status =
+          amount >= calc.totalDue && calc.totalDue > 0 ? "paid" : "partial";
+        const paidDate = document.getElementById("paidDateInput").value;
+        const note = document.getElementById("paidNoteInput").value.trim();
 
         let rec = appData.payments.find(
           (p) => p.studentId === studentId && p.month === month,
@@ -4255,14 +4466,18 @@
           appData.payments.push(rec);
         }
         rec.status = status;
-        rec.paidAmount = paidAmount;
+        rec.paidAmount = amount;
         rec.paidDate = paidDate;
         rec.note = note;
 
         markDataChanged();
-        closeModal("paymentModal");
+        closeModal("paidModal");
         refreshAllUI();
-        showToast("Đã cập nhật thanh toán!");
+        showToast(
+          status === "paid"
+            ? "Đã ghi nhận thanh toán đủ học phí!"
+            : "Đã ghi nhận thanh toán một phần!",
+        );
       }
 
       function buildZaloMessage(studentId, monthStr) {
