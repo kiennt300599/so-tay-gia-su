@@ -1,6 +1,6 @@
 # Sổ Tay Gia Sư
 
-Ứng dụng web tĩnh (Single-File HTML) giúp gia sư quản lý học sinh, lịch dạy, tính học phí và tạo phiếu báo cáo học phí kèm mã QR chuyển khoản VietQR gửi phụ huynh. Toàn bộ dữ liệu được lưu cục bộ bằng file `.json` ngay trên máy tính, không cần máy chủ hay cài đặt phức tạp.
+Ứng dụng web tĩnh (HTML5 / CSS3 / Vanilla JS, không cần bước build) giúp gia sư quản lý học sinh, lịch dạy, tính học phí và tạo phiếu báo cáo học phí kèm mã QR chuyển khoản VietQR gửi phụ huynh. Toàn bộ dữ liệu được lưu cục bộ bằng file `.json` ngay trên máy tính, không cần máy chủ hay cài đặt phức tạp.
 
 ---
 
@@ -16,6 +16,7 @@
 - Xem lịch theo **Tuần** hoặc theo **Tháng**, lọc theo từng học sinh.
 - Hỗ trợ 5 trạng thái buổi học: `Đã lên lịch`, `Đã dạy`, `Dạy bù`, `Học sinh nghỉ (có báo trước)`, `Hủy buổi`.
 - Hỗ trợ **dạy nhóm** (chọn nhiều học sinh trong một buổi), **lặp lại hằng tuần** theo các thứ trong tuần, và **cảnh báo trùng lịch** theo thời gian thực.
+- Hỗ trợ **Copy lịch theo ngày**: chọn ngày nguồn và các buổi cần nhân bản sang một hoặc nhiều ngày đích (+1 ngày, +7 ngày, +14 ngày, 4 tuần tiếp theo), tự động bỏ qua buổi trùng sẵn, cảnh báo trùng giờ, và hỗ trợ sao chép lịch trong ngày dạng văn bản gửi Zalo.
 
 ### 3. Quản lý học sinh (`Học sinh`)
 - Thêm, sửa, tìm kiếm và lọc theo trạng thái (`Đang học`, `Tạm nghỉ`).
@@ -50,7 +51,7 @@
 
 ## Cách sử dụng
 
-Ứng dụng được đóng gói gọn trong một file duy nhất: [`index.html`](./index.html).
+Ứng dụng chạy hoàn toàn ở phía trình duyệt từ file [`index.html`](./index.html) kèm các module trong thư mục `css/` và `js/` (không cần bước build hay backend).
 
 ### Cách 1: Mở qua local server (Khuyên dùng)
 Để trình duyệt (Chrome, Edge) kích hoạt **File System Access API** giúp tự động lưu thay đổi trực tiếp vào file `.json` trên ổ đĩa:
@@ -90,6 +91,26 @@ Bạn có thể mở trực tiếp [`index.html`](./index.html) bằng trình du
 
 ```text
 so-tay-gia-su/
-├── index.html   # Toàn bộ giao diện, CSS và logic ứng dụng
-└── README.md    # Tài liệu hướng dẫn dự án
+├── index.html             # Khung giao diện HTML chính và các modal
+├── css/
+│   ├── base.css           # Biến màu, reset, layout chung, nút, form, bảng, modal
+│   ├── schedule.css       # Giao diện lịch Tuần/Tháng và modal copy lịch theo ngày
+│   ├── report.css         # Giao diện phiếu báo cáo học phí (830px) và trình chỉnh sửa
+│   └── responsive.css     # Responsive cho tablet/mobile (bảng dạng thẻ) và CSS in ấn
+├── js/
+│   ├── utils.js           # Hằng số ngân hàng, tạo chuỗi VietQR EMVCo, định dạng ngày/tiền
+│   ├── state.js           # Trạng thái toàn cục, IndexedDB và tự động lưu File System API
+│   ├── storage.js         # Màn hình chào mừng, mở/tạo/nhập/sao lưu file JSON, xử lý xung đột
+│   ├── navigation.js      # Chuyển tab, modal, toast và đồng bộ dropdown
+│   ├── billing.js         # Engine tính số buổi, số giờ, điều chỉnh và tổng học phí
+│   ├── dashboard.js       # Tab Tổng quan và biểu đồ cột thu nhập 6 tháng
+│   ├── schedule.js        # Tab Lịch dạy (Tuần/Tháng), cảnh báo trùng giờ và CRUD buổi học
+│   ├── copy-schedule.js   # Chức năng Copy lịch theo ngày và sao chép lịch dạng văn bản
+│   ├── students.js        # Tab Quản lý học sinh (tìm kiếm, lọc, thêm/sửa/xóa)
+│   ├── tuition.js         # Tab Tính tiền & Thanh toán, điều chỉnh học phí, in bảng kê
+│   ├── report.js          # Trình soạn thảo nhận xét, lộ trình, xem trước báo cáo tự co giãn
+│   ├── report-export.js   # Tạo VietQR an toàn CORS, xuất ảnh PNG, ZIP hàng loạt, in/Zalo
+│   ├── settings.js        # Tab Cài đặt giáo viên, ngân hàng, màu chủ đạo và QR tĩnh
+│   └── main.js            # Khởi chạy ứng dụng và ResizeObserver cho biểu đồ/báo cáo
+└── README.md              # Tài liệu hướng dẫn dự án
 ```
